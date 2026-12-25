@@ -1,0 +1,8 @@
+.DS_Store
+.env
+wanaka_security/.stack-work/
+wanaka_security/build/
+wanaka_security/.devenv*
+wanaka_security/.direnv/
+wanaka_security/result
+legacy_scotty/wanaka.db

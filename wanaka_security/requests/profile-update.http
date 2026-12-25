@@ -1,0 +1,14 @@
+PUT http://localhost:3000/api/wanaka/profile HTTP/1.1
+content-type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3Njk4MDM0MjYsInVzZXIiOiIyOTcyMmMxZi0xOTIwLTQzMjctOTM2OC02MjY3OTBjYTY0YjYifQ.pi0jGKM7btGFDIILu1qn1nbja8Ojr2O4XDUsgqFJcQ8
+
+{
+  "address": "C/ de Pere Aleixandre, 2",
+  "cellphone": "34675397563",
+  "city": "Valencia, Spain",
+  "email": "marcos.tirao@icloud.com",
+  "firstname": "John",
+  "gender": "Male",
+  "lastname": "Doe",
+  "phone": ""
+}

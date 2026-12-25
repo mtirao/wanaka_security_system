@@ -1,0 +1,8 @@
+POST http://localhost:3000/api/wanaka/zone HTTP/1.1
+content-type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjQ3NzgzOTcsInVzZXIiOiIyOTcyMmMxZi0xOTIwLTQzMjctOTM2OC02MjY3OTBjYTY0YjYifQ.q6lvEj1xU61c06kdsL9rQmX55vtgn9cJYeqxEq8qfEk
+
+{
+    "state": "ENABLED",
+    "name": "Planta Baja"
+}
