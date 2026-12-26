@@ -7,6 +7,7 @@ import qualified Data.Text as Text
 import Data.Time.Clock (diffUTCTime, getCurrentTime)
 import qualified Data.UUID as UUID
 import Network.HTTP.Types.Status (status401)
+import Text.Read (readMaybe)
 import Application.Api.Models (activityContentToText)
 import Application.Mqtt.Subscriber
     ( ArmCommandTracker (..)
@@ -35,7 +36,16 @@ instance Controller DashboardController where
         allZones <- query @Zone |> orderByAsc #name |> fetch
         allSensors <- query @Sensor |> orderByAsc #location |> fetch
         zoneSensorLinks <- query @ZoneSensor |> fetch
-        recentMessages <- query @Message |> orderByDesc #createdAt |> limit 20 |> fetch
+        let eventsPerPage = 5 :: Int
+        totalEventCount <- query @Message |> fetchCount
+        let totalEventPages = max 1 ((totalEventCount + eventsPerPage - 1) `div` eventsPerPage)
+        let rawPage = fromMaybe 1 (readMaybe (cs (paramOrDefault @Text "1" "page")))
+        let eventsPage = min totalEventPages (max 1 rawPage)
+        recentMessages <- query @Message
+            |> orderByDesc #createdAt
+            |> offset (fromIntegral ((eventsPage - 1) * eventsPerPage))
+            |> limit (fromIntegral eventsPerPage)
+            |> fetch
         render DashboardView { .. }
 
     action ArmStayAction = do

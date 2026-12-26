@@ -51,6 +51,42 @@
       return;
     }
 
+    var pageLink = e.target.closest('a[data-events-page-link="true"]');
+    if (pageLink) {
+      e.preventDefault();
+      var href = pageLink.getAttribute('href');
+      var card = document.getElementById('recent-events-card');
+      if (!href || !card) return;
+      card.style.opacity = '0.65';
+      fetch(href, { credentials: 'same-origin' })
+        .then(function (resp) {
+          if (!resp.ok || resp.redirected) {
+            window.location.href = href;
+            return null;
+          }
+          return resp.text();
+        })
+        .then(function (html) {
+          if (!html) return;
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var freshCard = doc.getElementById('recent-events-card');
+          if (!freshCard) {
+            window.location.href = href;
+            return;
+          }
+          card.innerHTML = freshCard.innerHTML;
+          card.style.opacity = '';
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', href);
+          }
+        })
+        .catch(function () {
+          card.style.opacity = '';
+          window.location.href = href;
+        });
+      return;
+    }
+
     var opener = e.target.closest('[data-modal-open]');
     if (opener) {
       e.preventDefault();

@@ -50,14 +50,15 @@ Haskell **IHP** backend for the **Wanaka Security** home automation and alarm sy
 
 ```bash
 cd wanaka_security
-./start
+./start       # Production-like local server (http://localhost:8000)
+./start-dev   # IHP Dev Server with live reload (:8000) + IHP Dev Tool / IDE (http://localhost:8001)
 ```
 
-What `./start` does automatically:
-- Uses `PORT` (default `8000`) and `MQTT_BROKER_URI` (default `mqtt://localhost:1883`).
-- If `DATABASE_URL` is not set, creates and initializes a local `wanaka_security_ihp` database on `localhost:5432` using `Application/Schema.sql`.
-- Builds and launches `RunProdServer` via Nix (`path:.#unoptimized-prod-server`, cached after the first build).
-- If you prefer `devenv up` (requires `devenv` installed), run `USE_DEVENV=1 ./start`.
+What `./start` and `./start-dev` do automatically:
+- Uses `PORT` (default `8000`), `IHP_IDE_PORT` (default `8001` for `./start-dev`), and `MQTT_BROKER_URI` (default `mqtt://localhost:1883`).
+- Both `./start` and `./start-dev` share the **exact same** local PostgreSQL database (`postgresql://localhost:5432/wanaka_security_ihp`, or `DATABASE_URL` if set), automatically initializing/migrating it from `Application/Schema.sql` (and `./start-dev` overrides `devenv`'s internal `DATABASE_URL`/`PG*` vars so the IHP IDE reads/writes the same DB).
+- `./start` builds and launches `RunProdServer` via Nix (`path:.#unoptimized-prod-server`, cached after the first build).
+- `./start-dev` launches IHP's `RunDevServer` inside `nix develop` with hot reloading and the web-based **IHP Dev Tool / IDE** at `http://localhost:8001`.
 
 ### Testing MQTT Ingestion Locally
 

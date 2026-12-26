@@ -24,6 +24,9 @@ data DashboardView = DashboardView
     , allSensors :: ![Sensor]
     , zoneSensorLinks :: ![ZoneSensor]
     , recentMessages :: ![Message]
+    , eventsPage :: !Int
+    , totalEventPages :: !Int
+    , totalEventCount :: !Int
     }
 
 instance View DashboardView where
@@ -654,9 +657,47 @@ instance View DashboardView where
                     </div>
                 |]
 
+        renderEventsPrevBtn :: Html
+        renderEventsPrevBtn =
+            if eventsPage > 1
+                then
+                    let prevHref :: Text
+                        prevHref = "/?page=" <> tshow (eventsPage - 1)
+                    in [hsx|<a href={prevHref} data-events-page-link="true" class="wanaka-btn wanaka-btn-secondary wanaka-btn-sm">Previous</a>|]
+                else [hsx|<span class="wanaka-btn wanaka-btn-secondary wanaka-btn-sm is-disabled" aria-disabled="true">Previous</span>|]
+
+        renderEventsNextBtn :: Html
+        renderEventsNextBtn =
+            if eventsPage < totalEventPages
+                then
+                    let nextHref :: Text
+                        nextHref = "/?page=" <> tshow (eventsPage + 1)
+                    in [hsx|<a href={nextHref} data-events-page-link="true" class="wanaka-btn wanaka-btn-secondary wanaka-btn-sm">Next</a>|]
+                else [hsx|<span class="wanaka-btn wanaka-btn-secondary wanaka-btn-sm is-disabled" aria-disabled="true">Next</span>|]
+
+        renderEventsPagination :: Html
+        renderEventsPagination =
+            if totalEventCount <= 0
+                then mempty
+                else
+                    let startIdx = ((eventsPage - 1) * 5) + 1
+                        endIdx = min totalEventCount (eventsPage * 5)
+                    in [hsx|
+                        <div class="wanaka-pagination">
+                            <span class="wanaka-card-subtitle tabular-nums">
+                                Showing {startIdx}–{endIdx} of {totalEventCount}
+                            </span>
+                            <div class="wanaka-row" style="gap: 6px;">
+                                {renderEventsPrevBtn}
+                                <span class="wanaka-badge wanaka-badge-slate tabular-nums">Page {eventsPage} / {totalEventPages}</span>
+                                {renderEventsNextBtn}
+                            </div>
+                        </div>
+                    |]
+
         renderEventsCard :: Html
         renderEventsCard = [hsx|
-            <section class="wanaka-card">
+            <section id="recent-events-card" class="wanaka-card">
                 <div class="wanaka-card-header">
                     <div>
                         <h2 class="wanaka-card-title">Recent MQTT &amp; Security Events</h2>
@@ -666,6 +707,7 @@ instance View DashboardView where
                 </div>
 
                 {renderEventsBody}
+                {renderEventsPagination}
             </section>
         |]
 
