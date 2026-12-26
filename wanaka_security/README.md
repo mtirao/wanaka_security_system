@@ -234,7 +234,9 @@ mosquitto_pub -h localhost -p 1883 -t info -m '{"action":"register","requestId":
 
 ## Raspberry Pi Deployment Notes
 
-- **Recommended Hardware:** Raspberry Pi 4 or 5 running 64-bit Raspberry Pi OS / NixOS (`aarch64-linux`, 4 GB+ RAM).
-- **Avoid Compiling GHC on the Pi:** Build the production IHP binary off-device using Nix cross-compilation or an `aarch64-linux` CI/remote builder (`nix build`), then deploy the resulting binary/closure alongside `postgresql` and `mosquitto`.
-- **Services on the Pi:** Run `postgresql`, `mosquitto`, and `wanaka-security` as managed `systemd` services. Bind Mosquitto to LAN with authentication/TLS before exposing outside a trusted home network.
+See the complete step-by-step Raspberry Pi OS (64-bit) deployment kit in [`deploy/raspberrypi/README.md`](../deploy/raspberrypi/README.md) (`install.sh`, `update.sh`, `deploy-from-mac.sh`, `wanaka-security.service`, and `mosquitto-wanaka.conf`).
+
+- **Recommended Hardware:** Raspberry Pi 4 or 5 running 64-bit Raspberry Pi OS (`aarch64-linux`, 4 GB+ RAM).
+- **Binary Caches & Off-Device Builds:** `install.sh` configures IHP's Cachix binary caches so GHC/IHP are downloaded prebuilt (never compiled on the Pi); you can also push-deploy zero-compile closures from macOS with `./deploy/raspberrypi/deploy-from-mac.sh pi@wanaka.local --nix-copy`.
+- **Services on the Pi:** `postgresql`, `mosquitto` (LAN port `1883`), and `wanaka-security` run as managed `systemd` services.
 - **Legacy Reference:** Sample `.http` request files are preserved under `requests/` (migrated from `src/services/request/`).

@@ -46,6 +46,7 @@ Home automation and security backend built in **Haskell**, designed to run on a 
 ├── README.md               # Repository overview (this file)
 ├── CLAUDE.md               # Claude Code / AI assistant project guidelines
 ├── AGENTS.md               # Universal agent workflow, conventions & architecture rules
+├── deploy/raspberrypi/     # Raspberry Pi OS 64-bit installer, systemd unit, Mosquitto config & updater
 ├── legacy_scotty/          # Archived pre-migration Scotty + SQLite3 reference
 └── wanaka_security/        # Haskell IHP security & automation backend
     ├── README.md           # Detailed backend setup, API reference, MQTT & Pi deployment
@@ -66,4 +67,4 @@ cd wanaka_security
 
 `./start` automatically initializes the `wanaka_security_ihp` database in local PostgreSQL (if `DATABASE_URL` is unset), builds the IHP server via Nix, connects to `mqtt://localhost:1883`, and serves on `http://localhost:8000` (override with `PORT=3000`, `DATABASE_URL`, `MQTT_BROKER_URI`, or `USE_DEVENV=1` if using `devenv up`).
 
-See [wanaka_security/README.md](wanaka_security/README.md) for the full API specification, MQTT topic contract, environment variables, and Raspberry Pi deployment instructions.
+See [wanaka_security/README.md](wanaka_security/README.md) for the full API specification, MQTT topic contract, and environment variables, and [deploy/raspberrypi/README.md](deploy/raspberrypi/README.md) for step-by-step Raspberry Pi 4/5 deployment instructions.

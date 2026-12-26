@@ -1,0 +1,27 @@
+[Unit]
+Description=Wanaka Security (Haskell IHP + Mosquitto MQTT Home Security Hub)
+Documentation=https://github.com/mtirao/wanaka_security_system
+After=network-online.target postgresql.service mosquitto.service
+Wants=network-online.target postgresql.service mosquitto.service
+
+[Service]
+Type=simple
+User=wanaka
+Group=wanaka
+WorkingDirectory=/opt/wanaka-security/repo/wanaka_security
+EnvironmentFile=/etc/wanaka-security/wanaka.env
+ExecStart=/opt/wanaka-security/current-server/bin/RunProdServer
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Basic systemd hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/wanaka-security /tmp
+
+[Install]
+WantedBy=multi-user.target
