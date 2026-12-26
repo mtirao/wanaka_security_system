@@ -102,7 +102,26 @@ This builds `packages.aarch64-linux.unoptimized-prod-server` on your Mac, copies
 
 ---
 
-## 5. Recommended Production Hardening (Home LAN)
+## 5. Optional: Touchscreen / Wall Display Kiosk Mode (Firefox)
+
+To automatically open Wanaka Security fullscreen in **Firefox Kiosk Mode** after every reboot (with Desktop Autologin, no screen blanking, crash-recovery disabled, and optional hidden mouse cursor for touchscreens):
+
+```bash
+# With hidden mouse cursor (Wayland + X11):
+sudo bash /opt/wanaka-security/repo/deploy/raspberrypi/setup-kiosk.sh --hide-cursor
+
+# Or keep the mouse cursor visible:
+sudo bash /opt/wanaka-security/repo/deploy/raspberrypi/setup-kiosk.sh
+
+# Disable kiosk autostart later:
+sudo bash /opt/wanaka-security/repo/deploy/raspberrypi/setup-kiosk.sh --disable
+```
+
+Press `Alt+F4` (or `Ctrl+Q`) to exit kiosk mode, or run `pkill firefox` over SSH.
+
+---
+
+## 6. Recommended Production Hardening (Home LAN)
 
 1. **Static IP for the Pi:** Assign a DHCP reservation for the Raspberry Pi in your home router so ESP32-C6 sensors always reach the same IP.
 2. **Mosquitto Username/Password:** Follow the commented steps in `/etc/mosquitto/conf.d/wanaka.conf` to disable anonymous MQTT access and create credentials for your ESP32-C6 devices + `wanaka`.
