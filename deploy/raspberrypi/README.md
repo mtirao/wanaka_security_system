@@ -33,8 +33,8 @@ rm -rf /tmp/wanaka-bootstrap
    - `IHP_SESSION_SECRET`
    - Initial `WANAKA_ADMIN_PASSWORD` (printed at the end of installation!)
 5. Initializes the `wanaka_security` PostgreSQL database (`uuid-ossp`, `Application/Schema.sql`, and migration tracking table `wanaka_applied_migrations`).
-6. Installs **Determinate Nix** (if missing) and configures `/etc/nix/nix.custom.conf` with IHP's **Cachix binary caches** so GHC and IHP are downloaded prebuilt (never compiled from source on the Pi).
-7. Builds the server binary (`unoptimized-prod-server` by default; pass `WANAKA_NIX_TARGET=optimized-prod-server` for `-O2` builds) into `/opt/wanaka-security/current-server`.
+6. Installs **Determinate Nix** (if missing) and configures `/etc/nix/nix.custom.conf`.
+7. Downloads the **prebuilt `aarch64-linux` runtime closure** from the rolling `rpi-latest` GitHub Release (compiled automatically on GitHub Actions `ubuntu-24.04-arm` in [`.github/workflows/build-rpi.yml`](../../.github/workflows/build-rpi.yml)), verifies its SHA-256 checksum, and imports it into `/nix/store` in **~15–30 seconds** with **zero GHC compilation on the Pi** (pass `WANAKA_BUILD_LOCAL=1` to force building locally on the Pi instead).
 8. Installs and starts `wanaka-security.service` via `systemd` (auto-starts on reboot).
 
 ---
@@ -83,15 +83,15 @@ Within 3 seconds, the yellow warning notice should appear live on the Dashboard!
 
 ## 4. Deploying Future Updates
 
-### Option A — Update directly on the Pi (or trigger from your Mac)
-After pushing new commits to `main`:
+### Option A — Fast Prebuilt Update (Default, ~15–30 seconds on Pi)
+After pushing new commits to `main`, wait for the **Build Raspberry Pi (`aarch64-linux`) Release** GitHub Actions workflow to finish publishing `rpi-latest`, then run:
 ```bash
 # Run on your Mac:
 ./deploy/raspberrypi/deploy-from-mac.sh pi@wanaka.local
 ```
 *(Or directly on the Pi: `sudo bash /opt/wanaka-security/repo/deploy/raspberrypi/update.sh`.)*
 
-Only changed Haskell modules are recompiled (Cachix caches stay local in `/nix/store`), new SQL migrations in `Application/Migration/*.sql` are applied automatically, and `wanaka-security.service` restarts cleanly.
+The Pi pulls the repo, applies any new SQL migrations in `Application/Migration/*.sql`, downloads and imports the prebuilt `aarch64-linux` closure with zero compilation, and restarts `wanaka-security.service`. Pass `WANAKA_BUILD_LOCAL=1` if you ever want the Pi to compile locally instead.
 
 ### Option B — Zero-Compile Push Deploy from Mac (`--nix-copy`)
 If you have an `aarch64-linux` Nix builder enabled on your Apple Silicon Mac (e.g., Determinate Nix Linux Builder or OrbStack):

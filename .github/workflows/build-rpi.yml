@@ -1,0 +1,100 @@
+name: Build Raspberry Pi (aarch64-linux) Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'wanaka_security/**'
+      - '.github/workflows/build-rpi.yml'
+  workflow_dispatch:
+    inputs:
+      nix_target:
+        description: 'Flake package target to build'
+        required: true
+        default: 'unoptimized-prod-server'
+        type: choice
+        options:
+          - unoptimized-prod-server
+          - optimized-prod-server
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-rpi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-aarch64:
+    name: Build aarch64-linux binary closure
+    runs-on: ubuntu-24.04-arm
+    env:
+      NIX_TARGET: ${{ inputs.nix_target || 'unoptimized-prod-server' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Determinate Nix
+        uses: DeterminateSystems/nix-installer-action@main
+        with:
+          extra-conf: |
+            extra-substituters = https://devenv.cachix.org https://cachix.cachix.org https://digitallyinduced.cachix.org https://cache.digitallyinduced.com/public
+            extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw= cachix.cachix.org-1:eWNHQldwUO7G2VkjpnjDbWwy4KQ/HNxht7H4SSoMckM= digitallyinduced.cachix.org-1:y+wQvrnxQ+PdEsCt91rmvv39qRCYzEgGQaldK26hCKE= public:kR6JCoqAIMaO4s+EdDGh+jsHEHnoLq4ZLJPMCo0hcIQ=
+
+      - name: Enable Magic Nix Cache
+        uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Build Wanaka Security (aarch64-linux)
+        id: build
+        working-directory: wanaka_security
+        run: |
+          SERVER_OUT="$(nix build "path:.#packages.aarch64-linux.${NIX_TARGET}" \
+            --impure \
+            --accept-flake-config \
+            --no-link \
+            --print-out-paths)"
+          echo "Built store path: ${SERVER_OUT}"
+          echo "server_out=${SERVER_OUT}" >> "$GITHUB_OUTPUT"
+
+      - name: Export minimal runtime Nix binary cache
+        run: |
+          SERVER_OUT="${{ steps.build.outputs.server_out }}"
+          rm -rf /tmp/wanaka-rpi-cache dist-rpi
+          mkdir -p /tmp/wanaka-rpi-cache dist-rpi
+
+          nix copy --to "file:///tmp/wanaka-rpi-cache?compression=zstd" "$SERVER_OUT"
+          tar -cf dist-rpi/wanaka-security-rpi-aarch64.tar -C /tmp/wanaka-rpi-cache .
+          printf '%s\n' "$SERVER_OUT" > dist-rpi/rpi-store-path.txt
+          (cd dist-rpi && sha256sum wanaka-security-rpi-aarch64.tar rpi-store-path.txt > sha256sums.txt)
+          ls -lh dist-rpi
+
+      - name: Publish rolling rpi-latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="rpi-latest"
+          NOTES="Prebuilt Raspberry Pi (aarch64-linux) runtime Nix closure for commit \`${GITHUB_SHA}\` (target: \`${NIX_TARGET}\`).
+
+          Installed automatically by \`deploy/raspberrypi/install.sh\` and \`deploy/raspberrypi/update.sh\` with zero compilation on the Raspberry Pi."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              dist-rpi/wanaka-security-rpi-aarch64.tar \
+              dist-rpi/rpi-store-path.txt \
+              dist-rpi/sha256sums.txt \
+              --clobber
+            gh release edit "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "Raspberry Pi Prebuilt (latest)" \
+              --notes "$NOTES"
+          else
+            gh release create "$TAG" \
+              dist-rpi/wanaka-security-rpi-aarch64.tar \
+              dist-rpi/rpi-store-path.txt \
+              dist-rpi/sha256sums.txt \
+              --target "$GITHUB_SHA" \
+              --title "Raspberry Pi Prebuilt (latest)" \
+              --notes "$NOTES"
+          fi

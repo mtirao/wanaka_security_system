@@ -51,11 +51,29 @@ for mig in "${REPO_DIR}"/wanaka_security/Application/Migration/*.sql; do
     fi
 done
 
-echo "==> [3/4] Rebuilding Wanaka Security (${NIX_TARGET})..."
-"$NIX_BIN" build "path:${REPO_DIR}/wanaka_security#${NIX_TARGET}" \
-    --impure \
-    --accept-flake-config \
-    --out-link "$SERVER_LINK"
+ARCH="$(uname -m)"
+echo "==> [3/4] Installing Wanaka Security server binary..."
+if [ "${WANAKA_BUILD_LOCAL:-0}" != "1" ] && [ "$ARCH" = "aarch64" ]; then
+    if bash "${REPO_DIR}/deploy/raspberrypi/fetch-prebuilt.sh" "$SERVER_LINK"; then
+        echo "    Updated to prebuilt aarch64-linux binary from GitHub Releases."
+    else
+        if [ "${WANAKA_PREBUILT_ONLY:-0}" = "1" ]; then
+            echo "Error: Could not download prebuilt release and WANAKA_PREBUILT_ONLY=1 is set." >&2
+            exit 1
+        fi
+        echo "    Prebuilt release unavailable; falling back to local Nix build (${NIX_TARGET})..."
+        "$NIX_BIN" build "path:${REPO_DIR}/wanaka_security#${NIX_TARGET}" \
+            --impure \
+            --accept-flake-config \
+            --out-link "$SERVER_LINK"
+    fi
+else
+    echo "    Building path:${REPO_DIR}/wanaka_security#${NIX_TARGET} locally..."
+    "$NIX_BIN" build "path:${REPO_DIR}/wanaka_security#${NIX_TARGET}" \
+        --impure \
+        --accept-flake-config \
+        --out-link "$SERVER_LINK"
+fi
 
 echo "==> [4/4] Updating systemd unit and restarting service..."
 cp "${REPO_DIR}/deploy/raspberrypi/wanaka-security.service" /etc/systemd/system/wanaka-security.service
