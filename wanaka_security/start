@@ -1,2 +1,84 @@
 #!/usr/bin/env bash
-devenv up
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+# Load local overrides if present
+if [ -f .env ]; then
+    set -o allexport
+    # shellcheck disable=SC1091
+    source .env
+    set +o allexport
+fi
+
+# Optional: use devenv if explicitly requested and installed
+if [ "${USE_DEVENV:-0}" = "1" ] && command -v devenv >/dev/null 2>&1; then
+    exec devenv up
+fi
+
+# Locate Nix binary (supports Determinate Nix even if profile isn't in PATH)
+if command -v nix >/dev/null 2>&1; then
+    NIX_BIN="$(command -v nix)"
+elif [ -x /nix/var/nix/profiles/default/bin/nix ]; then
+    NIX_BIN="/nix/var/nix/profiles/default/bin/nix"
+else
+    echo "Error: nix not found. Install Nix (https://determinate.systems/) first." >&2
+    exit 1
+fi
+
+export PORT="${PORT:-8000}"
+export IHP_BASEURL="${IHP_BASEURL:-http://localhost:${PORT}}"
+export MQTT_BROKER_URI="${MQTT_BROKER_URI:-mqtt://localhost:1883}"
+
+# Default to a dedicated local PostgreSQL database so existing databases are untouched
+DEFAULT_DB_NAME="wanaka_security_ihp"
+if [ -z "${DATABASE_URL:-}" ]; then
+    export DATABASE_URL="postgresql://localhost:5432/${DEFAULT_DB_NAME}"
+    if command -v psql >/dev/null 2>&1; then
+        if ! psql -h localhost -p 5432 -lqt | cut -d '|' -f 1 | grep -qw "$DEFAULT_DB_NAME"; then
+            echo "Creating local PostgreSQL database '${DEFAULT_DB_NAME}'..."
+            createdb -h localhost -p 5432 "$DEFAULT_DB_NAME"
+        fi
+        EXISTING_TABLE="$(psql "$DATABASE_URL" -tA -c "SELECT coalesce(to_regclass('public.zones')::text, '');" 2>/dev/null || true)"
+        if [ -z "$EXISTING_TABLE" ]; then
+            echo "Applying Application/Schema.sql to '${DEFAULT_DB_NAME}'..."
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";'
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Application/Schema.sql
+        else
+            HAS_PRESETS="$(psql "$DATABASE_URL" -tA -c "SELECT coalesce(to_regclass('public.activity_zones')::text, '');" 2>/dev/null || true)"
+            if [ -z "$HAS_PRESETS" ]; then
+                echo "Applying RBAC & arming presets migration to '${DEFAULT_DB_NAME}'..."
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Application/Migration/1798224284-add-rbac-and-arm-presets.sql
+            fi
+            HAS_SENSOR_UUID="$(psql "$DATABASE_URL" -tA -c "SELECT column_name FROM information_schema.columns WHERE table_name='sensors' AND column_name='sensor_id';" 2>/dev/null || true)"
+            if [ -z "$HAS_SENSOR_UUID" ]; then
+                echo "Applying physical sensor_id UUID migration to '${DEFAULT_DB_NAME}'..."
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Application/Migration/1798283126-add-sensor-physical-id.sql
+            fi
+            HAS_SENSOR_NAME="$(psql "$DATABASE_URL" -tA -c "SELECT column_name FROM information_schema.columns WHERE table_name='sensors' AND column_name='name';" 2>/dev/null || true)"
+            if [ -z "$HAS_SENSOR_NAME" ]; then
+                echo "Applying sensor name migration to '${DEFAULT_DB_NAME}'..."
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Application/Migration/1798303694-add-sensor-name.sql
+            fi
+            HAS_SIREN_TYPE="$(psql "$DATABASE_URL" -tA -c "SELECT enumlabel FROM pg_enum e JOIN pg_type t ON e.enumtypid = t.oid WHERE t.typname = 'sensor_type' AND e.enumlabel = 'sensor_siren';" 2>/dev/null || true)"
+            if [ -z "$HAS_SIREN_TYPE" ]; then
+                echo "Applying sensor_siren enum migration to '${DEFAULT_DB_NAME}'..."
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Application/Migration/1798307426-add-sensor-siren-type.sql
+            fi
+            HAS_SENSOR_EVENTS="$(psql "$DATABASE_URL" -tA -c "SELECT coalesce(to_regclass('public.sensor_events')::text, '');" 2>/dev/null || true)"
+            if [ -z "$HAS_SENSOR_EVENTS" ]; then
+                echo "Applying sensor_events migration to '${DEFAULT_DB_NAME}'..."
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f Application/Migration/1798311097-add-sensor-events.sql
+            fi
+        fi
+    else
+        echo "Warning: psql not found in PATH; assuming database at DATABASE_URL is already initialized."
+    fi
+fi
+
+echo "Building wanaka-security IHP server..."
+SERVER_OUT="$("$NIX_BIN" build path:.#unoptimized-prod-server --impure --no-link --print-out-paths)"
+
+echo "Starting Wanaka Security on ${IHP_BASEURL} (MQTT: ${MQTT_BROKER_URI})..."
+exec "${SERVER_OUT}/bin/RunProdServer"

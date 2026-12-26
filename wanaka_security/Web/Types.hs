@@ -6,10 +6,46 @@ import Generated.Types
 
 data WebApplication = WebApplication deriving (Eq, Show)
 
-data StaticController
-    = WelcomeAction
+data SessionsController
+    = NewSessionAction
+    | CreateSessionAction
+    | DeleteSessionAction
     deriving (Eq, Show, Data)
 
+data DashboardController
+    = DashboardAction
+    | ArmStayAction
+    | ArmAwayAction
+    | ArmCustomAction
+    | DisarmAction
+    | ArmStatusAction
+    | DismissArmAlertAction
+    | DashboardLiveAction
+    | AcknowledgeSensorEventAction { eventId :: !(Id SensorEvent) }
+    | ClearAllSensorEventsAction
+    deriving (Eq, Show, Data)
+
+data DevicesController
+    = DevicesAction
+    | CreateUiZoneAction
+    | ToggleZoneStateAction { zoneId :: !(Id Zone) }
+    | UpdateZonePresetsAction { zoneId :: !(Id Zone) }
+    | AttachSensorToZoneAction { zoneId :: !(Id Zone) }
+    | DetachSensorFromZoneAction { zoneId :: !(Id Zone), sensorId :: !(Id Sensor) }
+    | CreateUiSensorAction
+    | AutoConfigureSensorsAction
+    | UpdateSensorPresetsAction { sensorId :: !(Id Sensor) }
+    deriving (Eq, Show, Data)
+
+data UsersController
+    = UsersAction
+    | CreateUiUserAction
+    | UpdateUserRoleAction { tenantId :: !(Id Tenant) }
+    | ToggleUserStatusAction { tenantId :: !(Id Tenant) }
+    | ResetUserPasswordAction { tenantId :: !(Id Tenant) }
+    deriving (Eq, Show, Data)
+
+-- Legacy-compatible JSON REST API controllers (/api/wanaka/*)
 data AccountsController
     = LoginAction
     | CreateTenantAction

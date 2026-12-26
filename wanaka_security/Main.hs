@@ -13,6 +13,7 @@ import Config
 import Web.FrontController ()
 import Web.Types
 import Application.Mqtt.Subscriber (startMqttSubscriber)
+import Application.Security.Bootstrap (ensureAdminExists)
 
 instance FrontController RootApplication where
     controllers =
@@ -21,13 +22,15 @@ instance FrontController RootApplication where
 
 main :: IO ()
 main = do
+    frameworkConfig <- buildFrameworkConfig (\_ -> pure ()) config
     disableMqtt <- lookupEnv "DISABLE_MQTT"
-    case disableMqtt of
-        Just "1" ->
-            IHP.Server.run config
-        _ -> do
-            frameworkConfig <- buildFrameworkConfig (\_ -> pure ()) config
-            withModelContext frameworkConfig.databaseUrl frameworkConfig.logger \modelContext ->
+    withModelContext frameworkConfig.databaseUrl frameworkConfig.logger \modelContext -> do
+        let ?modelContext = modelContext
+        ensureAdminExists
+        case disableMqtt of
+            Just "1" ->
+                IHP.Server.run config
+            _ ->
                 bracket
                     (startMqttSubscriber modelContext)
                     killThread

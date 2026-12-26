@@ -8,7 +8,7 @@ Home automation and security backend built in **Haskell**, designed to run on a 
 ┌──────────────────────┐       MQTT (TCP/1883)       ┌────────────────────────┐
 │   ESP32-C6 Sensors   │ ──────────────────────────► │   Mosquitto Broker     │
 │ (Door, Window, PIR,  │ ◄────────────────────────── │ (Raspberry Pi / LAN)   │
-│  Smoke, Relays, etc.)│   topics: alert/warn/info/  └───────────┬────────────┘
+│  Smoke, Siren, etc.) │   topics: alert/warn/info/  └───────────┬────────────┘
 └──────────────────────┘           fail                          │
                                                                  │ net-mqtt subscriber
                                                                  ▼
@@ -29,10 +29,10 @@ Home automation and security backend built in **Haskell**, designed to run on a 
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| **Web / API Framework** | **Haskell IHP** (migrating from Scotty) | Type-safe routing, controllers, JSON API, HSX views, and real-time updates |
-| **Database** | **PostgreSQL** (migrating from SQLite3) | Strongly typed schema (`Application/Schema.sql`), UUID primary keys, enums, foreign keys, `LISTEN`/`NOTIFY` |
-| **IoT Messaging** | **Mosquitto MQTT** (`net-mqtt`) | Lightweight pub/sub communication with ESP32-C6 sensor nodes |
-| **Auth** | **JWT (HS256)** + password hashing | Bearer token authentication for `/api/wanaka/*` endpoints |
+| **Web / API Framework** | **Haskell IHP** (migrated from Scotty) | Type-safe routing, controllers, JSON API, RBAC Web UI (Dashboard, Zones & Sensors, Users), and live arm/disarm polling |
+| **Database** | **PostgreSQL** (migrated from SQLite3) | Strongly typed schema (`Application/Schema.sql`), UUID primary keys, enums, foreign keys, migrations |
+| **IoT Messaging** | **Mosquitto MQTT** (`net-mqtt`) | Lightweight pub/sub with ESP32-C6 sensors (`alert`/`warn`/`fail` live Dashboard notices, Siren `fire`/`silence`, 3-hour Auto Configuration, and 10-minute Arm/Disarm ACK confirmation) |
+| **Auth** | **JWT (HS256)** + **Cookie Sessions (RBAC)** | Bearer token auth for `/api/wanaka/*` and role-based (`ADMIN`, `OPERATOR`, `VIEWER`) session auth for the Web UI |
 | **Build / Dev Environment** | **Nix Flakes + `devenv`** | Reproducible GHC, IHP, and PostgreSQL environment |
 | **Target Deployment** | **Raspberry Pi 4 / 5 (64-bit ARM64)** | Local on-premise hub running IHP binary, PostgreSQL, and Mosquitto |
 
@@ -57,15 +57,13 @@ Home automation and security backend built in **Haskell**, designed to run on a 
 
 ## Quick Start
 
-Prerequisites: [Determinate Nix](https://determinate.systems/) (or Nix with flakes enabled) and a local Mosquitto broker (`mosquitto`).
+Prerequisites: [Determinate Nix](https://determinate.systems/) (or Nix with flakes enabled), PostgreSQL (`:5432`), and a local Mosquitto broker (`:1883`).
 
 ```bash
 cd wanaka_security
-
-# Start local PostgreSQL + IHP dev server
-nix develop --impure --command devenv up
-# or enter the dev shell:
-nix develop --impure
+./start
 ```
+
+`./start` automatically initializes the `wanaka_security_ihp` database in local PostgreSQL (if `DATABASE_URL` is unset), builds the IHP server via Nix, connects to `mqtt://localhost:1883`, and serves on `http://localhost:8000` (override with `PORT=3000`, `DATABASE_URL`, `MQTT_BROKER_URI`, or `USE_DEVENV=1` if using `devenv up`).
 
 See [wanaka_security/README.md](wanaka_security/README.md) for the full API specification, MQTT topic contract, environment variables, and Raspberry Pi deployment instructions.

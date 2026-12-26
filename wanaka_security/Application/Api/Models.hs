@@ -99,6 +99,7 @@ sensorTypeToText = \case
     SensorWindow -> "WINDOW"
     SensorMotion -> "MOTION"
     SensorSmoke -> "SMOKE"
+    SensorSiren -> "SIREN"
 
 textToSensorType :: Text -> Maybe SensorType
 textToSensorType = \case
@@ -106,6 +107,7 @@ textToSensorType = \case
     "WINDOW" -> Just SensorWindow
     "MOTION" -> Just SensorMotion
     "SMOKE" -> Just SensorSmoke
+    "SIREN" -> Just SensorSiren
     _ -> Nothing
 
 sensorStatusToText :: SensorStatus -> Text
@@ -320,7 +322,9 @@ data SensorPayload = SensorPayload
     { sensorStatus :: !SensorStatus
     , sensorType :: !SensorType
     , sensorLocation :: !Text
-    , sensorId :: !(Maybe UUID)
+    , sensorName :: !(Maybe Text)
+    , sensorRecordId :: !(Maybe UUID)
+    , physicalSensorId :: !(Maybe UUID)
     } deriving (Eq, Show)
 
 instance Aeson.FromJSON SensorPayload where
@@ -334,18 +338,24 @@ instance Aeson.FromJSON SensorPayload where
             Just t -> pure t
             Nothing -> fail ("Unknown SensorType: " <> cs rawType)
         loc <- v .: "location"
-        sId <- v .:? "id"
+        mName <- v .:? "name"
+        recId <- v .:? "id"
+        physId <- v .:? "sensorId"
         pure SensorPayload
             { sensorStatus = st
             , sensorType = ty
             , sensorLocation = loc
-            , sensorId = sId
+            , sensorName = mName
+            , sensorRecordId = recId
+            , physicalSensorId = physId
             }
 
 instance Aeson.ToJSON SensorPayload where
     toJSON SensorPayload {..} =
         Aeson.object
-            [ "id" .= sensorId
+            [ "id" .= sensorRecordId
+            , "sensorId" .= physicalSensorId
+            , "name" .= sensorName
             , "type" .= sensorTypeToText sensorType
             , "location" .= sensorLocation
             , "status" .= sensorStatusToText sensorStatus
@@ -357,7 +367,9 @@ sensorToPayload s =
         { sensorStatus = s.status
         , sensorType = s.sensorType
         , sensorLocation = s.location
-        , sensorId = Just (unpackId s.id)
+        , sensorName = if null s.name then Nothing else Just s.name
+        , sensorRecordId = Just (unpackId s.id)
+        , physicalSensorId = Just s.sensorId
         }
 
 -- ---------------------------------------------------------------------------

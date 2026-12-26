@@ -4,10 +4,11 @@ Haskell **IHP** backend for the **Wanaka Security** home automation and alarm sy
 
 ## Features
 
-- **Alarm State & Activity Tracking** — Arm (`ARMED`, `STAY`, `AWAY`, `CUSTOM`) or disarm (`DISARMED`) the security system and inspect alarm state history.
-- **ESP32-C6 Sensor Integration via Mosquitto MQTT** — Background `net-mqtt` client subscribes to `alert`, `fail`, `info`, and `warn` topics, persists messages to PostgreSQL, and triggers alert handling when the system is armed.
-- **Zone & Sensor Topology** — Manage physical zones (`ENABLED`/`DISABLED`), sensors (`DOOR`, `WINDOW`, `MOTION`, `SMOKE` with `ACTIVE`/`INACTIVE`/`TRIGGERED`/`MALFUNCTIONING` status), and zone-to-sensor relations.
-- **Multi-Tenant Auth & Profiles** — Tenant registration, Basic-auth login issuing HS256 JWT tokens, and per-user profile management.
+- **Web Dashboard & RBAC** — Session-authenticated Web UI (`/`, `/zones`, `/users`, `/login`) with role-based access control (`ADMIN`, `OPERATOR`, `VIEWER`), seeded initial admin bootstrap, and dark/light theme support.
+- **Alarm State & MQTT Confirmation Flow** — Arm (`STAY` preset, `AWAY` preset, or `CUSTOM` zone/sensor selection) or `DISARM` the system. Publishes commands to all involved sensors over MQTT `info`, displays a live confirmation spinner and per-sensor progress via `GET /arm/status` (up to 10 minutes), and continues finalizing with a Dashboard error banner if any sensor fails or times out.
+- **ESP32-C6 Sensor Integration & Auto Configuration via Mosquitto MQTT** — Background `net-mqtt` client subscribes to `alert`, `fail`, `info`, and `warn`, triggers alert handling when armed, and supports 3-hour multi-sensor **Auto Configuration** (`discover`/`register`) with `requestId` validation.
+- **Zone & Sensor Topology** — Manage physical zones (`ENABLED`/`DISABLED`, `STAY`/`AWAY` presets), sensors (`DOOR`, `WINDOW`, `MOTION`, `SMOKE`, `SIREN` with physical hardware `sensor_id` UUID, `name`, `location`, and status), and zone-to-sensor relations.
+- **Multi-Tenant REST API & Profiles** — Backward-compatible `/api/wanaka/*` JSON API with Basic-auth login issuing HS256 JWT tokens and per-user profile management.
 
 ## Tech Stack
 
@@ -25,6 +26,9 @@ Haskell **IHP** backend for the **Wanaka Security** home automation and alarm sy
 | `PORT` | `8000` (or `3000` if configured) | HTTP server listen port |
 | `WANAKA_JWT_SECRET` | Dev-only default (override in prod!) | HMAC-SHA256 signing secret for JWT tokens |
 | `MQTT_BROKER_URI` | `mqtt://localhost:1883` | Mosquitto MQTT broker URI |
+| `WANAKA_ADMIN_USER` | `admin` | Initial seeded Administrator username (Web UI) |
+| `WANAKA_ADMIN_PASSWORD` | `admin123` (change in `/users`!) | Initial seeded Administrator password (Web UI) |
+| `WANAKA_ARM_TIMEOUT_SECONDS` | `600` (10 minutes) | Max wait time for ESP32-C6 arm/disarm confirmations before completing with a dashboard error |
 
 ## Local Development
 
@@ -46,22 +50,50 @@ Haskell **IHP** backend for the **Wanaka Security** home automation and alarm sy
 
 ```bash
 cd wanaka_security
-
-# Enter the Nix development shell
-nix develop --impure
-
-# Start PostgreSQL + IHP dev server
-devenv up
+./start
 ```
+
+What `./start` does automatically:
+- Uses `PORT` (default `8000`) and `MQTT_BROKER_URI` (default `mqtt://localhost:1883`).
+- If `DATABASE_URL` is not set, creates and initializes a local `wanaka_security_ihp` database on `localhost:5432` using `Application/Schema.sql`.
+- Builds and launches `RunProdServer` via Nix (`path:.#unoptimized-prod-server`, cached after the first build).
+- If you prefer `devenv up` (requires `devenv` installed), run `USE_DEVENV=1 ./start`.
 
 ### Testing MQTT Ingestion Locally
 
-Publish a test alert from an emulated ESP32-C6 sensor:
+Subscribe to `info` to observe outbound Auto Configuration, Arm/Disarm, and Siren `fire`/`silence` commands:
 
 ```bash
-mosquitto_pub -h localhost -p 1883 -t alert -m "Front door opened"
-mosquitto_pub -h localhost -p 1883 -t info  -m "ESP32-C6 Living Room online"
+mosquitto_sub -h localhost -p 1883 -t info -v
 ```
+
+Publish test sensor events (`alert`, `warn`, `fail`) from an emulated ESP32-C6 sensor:
+
+```bash
+mosquitto_pub -h localhost -p 1883 -t alert -m '{"id":"550e8400-e29b-41d4-a716-446655440000","message":"Front door opened"}'
+mosquitto_pub -h localhost -p 1883 -t warn  -m '{"id":"550e8400-e29b-41d4-a716-446655440000","message":"Battery low (12%)"}'
+mosquitto_pub -h localhost -p 1883 -t fail  -m '{"id":"550e8400-e29b-41d4-a716-446655440000","message":"Tamper switch fault"}'
+```
+
+## Web UI Routes
+
+Session-authenticated browser UI with Role-Based Access Control (`ADMIN`, `OPERATOR`, `VIEWER`):
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` / `POST` | `/login` | Public | Sign-in form and cookie session creation |
+| `POST` | `/logout` | Authenticated | Sign out and clear session |
+| `GET` | `/` | All roles | Security Dashboard (armed status, live MQTT confirmation spinner/alerts, event log) |
+| `GET` | `/arm/status` | All roles | JSON polling endpoint for pending/completed MQTT arm/disarm confirmations |
+| `GET` | `/dashboard/live` | All roles | Lightweight 3-second JSON polling endpoint for live MQTT sensor alerts, warnings & failures |
+| `POST` | `/arm/stay`, `/arm/away`, `/arm/custom`, `/disarm` | Operator, Admin | Publish MQTT arm/disarm command to involved sensors and track confirmations (Disarm also silences active Sirens) |
+| `POST` | `/arm/dismiss-alert` | Operator, Admin | Dismiss completed/error arming summary banner on the Dashboard |
+| `POST` | `/events/:id/acknowledge`, `/events/clear-all` | Operator, Admin | Acknowledge one or clear all active red/yellow sensor alerts, warnings, and failures |
+| `GET` | `/zones` | All roles | Zones & Sensors topology management page |
+| `POST` | `/zones/create`, `/zones/:id/toggle-state`, `/zones/:id/presets`, `/zones/:id/attach-sensor`, `/zones/:id/detach-sensor/:sensorId` | Operator, Admin | Manage zones, STAY/AWAY presets, and zone-sensor links |
+| `POST` | `/sensors/create`, `/sensors/auto-configure`, `/sensors/:id/presets` | Operator, Admin | Register sensors manually, broadcast 3-hour MQTT Auto Configuration, or update presets |
+| `GET` | `/users` | Admin only | User & role administration |
+| `POST` | `/users/create`, `/users/:id/role`, `/users/:id/toggle`, `/users/:id/password` | Admin only | Create users, change roles, enable/disable accounts, or reset passwords |
 
 ## REST API Reference
 
@@ -107,7 +139,7 @@ All routes are mounted under `/api/wanaka`. Protected endpoints require `Authori
 | `POST` | `/api/wanaka/zone` | Bearer JWT | Create a zone (`name`, `state`: `ENABLED`/`DISABLED`) |
 | `GET` | `/api/wanaka/sensor` | Bearer JWT | List all sensors |
 | `GET` | `/api/wanaka/sensor/zone/:zoneId` | Bearer JWT | List sensors assigned to a zone |
-| `POST` | `/api/wanaka/sensor` | Bearer JWT | Register a sensor (`type`, `location`, `status`) |
+| `POST` | `/api/wanaka/sensor` | Bearer JWT | Register a sensor (`type`, `location`, `status`; optional `sensorId`, `name`) |
 | `GET` | `/api/wanaka/relation` | Bearer JWT | List zone-sensor mappings |
 | `POST` | `/api/wanaka/relation` | Bearer JWT | Link a `zone` UUID and `sensor` UUID |
 
@@ -115,12 +147,90 @@ All routes are mounted under `/api/wanaka`. Protected endpoints require `Authori
 
 The backend subscribes to the following Mosquitto topics:
 
-| Topic | Mapped `MessageType` | Behavior when System is Armed |
+| Topic | Mapped `MessageType` | Behavior |
 |---|---|---|
-| `alert` | `ALERT` | Stored in `messages`; triggers alarm alert logic if system is armed |
-| `fail` | `FAIL` (`ERROR` in JSON) | Stored in `messages` |
-| `warn` | `WARN` | Stored in `messages` |
-| `info` | `INFO` | Stored in `messages` |
+| `alert` | `ALERT` | Parses `{"id":"<sensor-uuid>","message":"..."}`. When armed & monitored (or `SMOKE`): shows fired sensor in **red**, marks `TRIGGERED`, and publishes `"fire"` to `SIREN` sensors on `info`. When disarmed (or unmonitored): shows fired sensor in **yellow** without firing Siren. |
+| `fail` | `FAIL` (`ERROR` in JSON) | Parses `{"id":"<sensor-uuid>","message":"..."}`, marks sensor `MALFUNCTIONING`, and displays the failure message in **red** on the Dashboard |
+| `warn` | `WARN` | Parses `{"id":"<sensor-uuid>","message":"..."}` and displays the warning message in **yellow** alongside fired sensors on the Dashboard |
+| `info` | `INFO` | Stored in `messages`; carries **Auto Configuration** (`discover`/`register`), **Arm/Disarm** (`arm`/`disarm`/`ack`), and **Siren** (`fire`/`silence`) JSON protocols |
+
+### Sensor Alert, Warning & Failure Protocol (`alert`, `warn`, `fail` -> Siren on `info`)
+
+ESP32-C6 sensors report triggers, warnings, and failures using their physical `sensor_id` UUID:
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "message": "Front door forced open"
+}
+```
+*(Aliases `"sensorId"` for `"id"` and `"msg"` / `"content"` for `"message"` are also accepted.)*
+
+When an armed monitored sensor (or 24/7 `SMOKE` sensor) fires on `alert`, the backend publishes a **fire** command to `info` targeting active `SIREN` sensor(s):
+```json
+{
+  "action": "fire",
+  "sirens": ["550e8400-e29b-41d4-a716-446655440099"],
+  "triggeredBy": "550e8400-e29b-41d4-a716-446655440000",
+  "sensorName": "Front Door Contact",
+  "location": "Front Entrance",
+  "message": "Front door forced open",
+  "timestamp": 1798315000
+}
+```
+When the system is **Disarmed**, active fired alert notices are cleared, `TRIGGERED` sensors reset to `ACTIVE`, and a `"silence"` command (`{"action":"silence","sirens":[...],"timestamp":...}`) is published to `info` if a Siren was activated.
+
+### Sensor Auto Configuration Protocol (Topic: `info`)
+
+1. Clicking **Auto Configuration** on `/zones` publishes a discovery broadcast to `info`, where `timestamp` is the **expiration Unix timestamp (`now + 3 hours`)** until which the `requestId` remains valid for **multiple** sensors:
+   ```json
+   {
+     "action": "discover",
+     "requestId": "c3f1c8d4-1b2a-4c3d-8e5f-112233445566",
+     "timestamp": 1798314500
+   }
+   ```
+2. Each ESP32-C6 sensor listening on `info` responds by publishing its metadata to `info`, echoing back the **exact same `requestId`** (multiple sensors can register under the same `requestId` until the 3-hour `timestamp` expires):
+   ```json
+   {
+     "action": "register",
+     "requestId": "c3f1c8d4-1b2a-4c3d-8e5f-112233445566",
+     "id": "550e8400-e29b-41d4-a716-446655440000",
+     "name": "Front Door Contact",
+     "type": "DOOR",
+     "location": "Front Entrance"
+   }
+   ```
+   Supported `type` values: `DOOR`, `WINDOW`, `MOTION`, `SMOKE`, `SIREN`. Responses with a missing, mismatched, or expired `requestId` are ignored and logged as `WARN`. Valid responses upsert the sensor by its hardware `id` UUID with smart `STAY`/`AWAY` defaults.
+
+Emulate an ESP32-C6 response locally (replace `<REQUEST_ID>` with the UUID shown after clicking **Auto Configuration**):
+```bash
+mosquitto_pub -h localhost -p 1883 -t info -m '{"action":"register","requestId":"<REQUEST_ID>","id":"550e8400-e29b-41d4-a716-446655440000","name":"Front Door Contact","type":"DOOR","location":"Front Entrance"}'
+```
+
+### Arm / Disarm Confirmation Protocol (Topic: `info`)
+
+1. When arming (`STAY`, `AWAY`, `CUSTOM`) or disarming, the backend publishes a command to `info` targeting all physical sensor UUIDs involved in the selected zones/sensors, shows a live spinner & per-sensor confirmation tracker on the Dashboard (`GET /arm/status`), and waits up to **10 minutes** (`WANAKA_ARM_TIMEOUT_SECONDS`, default `600`):
+   ```json
+   {
+     "action": "arm",
+     "mode": "STAY",
+     "requestId": "c3f1c8d4-1b2a-4c3d-8e5f-112233445566",
+     "sensors": ["550e8400-e29b-41d4-a716-446655440000"],
+     "timestamp": 1798309000
+   }
+   ```
+   *(For Disarm: `"action": "disarm"`, `"mode": "DISARMED"`.)*
+2. Each targeted ESP32-C6 sensor confirms processing on `info`:
+   ```json
+   {
+     "action": "ack",
+     "requestId": "c3f1c8d4-1b2a-4c3d-8e5f-112233445566",
+     "id": "550e8400-e29b-41d4-a716-446655440000",
+     "status": "ok"
+   }
+   ```
+   *(Or `"status": "error", "error": "reason"` on device failure.)*
+3. If all sensors confirm, the action completes cleanly. If any sensor fails or does not confirm before the 10-minute timeout, the system **still completes the arm/disarm action**, logs an `ERROR` event, and shows a dismissible error banner on the Dashboard naming the unresponsive sensor(s).
 
 ## Raspberry Pi Deployment Notes
 
