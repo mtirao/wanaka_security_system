@@ -48,6 +48,9 @@ Home automation and security backend built in **Haskell**, designed to run on a 
 ├── AGENTS.md               # Universal agent workflow, conventions & architecture rules
 ├── deploy/raspberrypi/     # Raspberry Pi OS 64-bit installer, systemd unit, Mosquitto config & updater
 ├── legacy_scotty/          # Archived pre-migration Scotty + SQLite3 reference
+├── wanaka_sensor/          # ESP32-C6 sensor firmware (C / ESP-IDF)
+├── wanaka_sensor_swift/    # ESP32-C6 sensor firmware experiment (Embedded Swift / ESP-IDF)
+├── wanaka_sensor_rust/     # ESP32-C6 sensor firmware experiment (Rust / esp-hal no_std)
 └── wanaka_security/        # Haskell IHP security & automation backend
     ├── README.md           # Detailed backend setup, API reference, MQTT & Pi deployment
     ├── flake.nix           # Nix / IHP / devenv build & dev shell definition

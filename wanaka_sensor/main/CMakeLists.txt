@@ -1,0 +1,13 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "status_led.c"
+        "buzzer_siren.c"
+        "wanaka_endpoints.c"
+        "wanaka_wifi.c"
+        "wanaka_mqtt.c"
+        "wanaka_zigbee.c"
+        "wanaka_thread.c"
+    INCLUDE_DIRS
+        "."
+)

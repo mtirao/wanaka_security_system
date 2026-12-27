@@ -1,0 +1,247 @@
+menu "Wanaka Sensor Configuration"
+
+    menu "Wi-Fi Configuration"
+        config WANAKA_WIFI_SSID
+            string "Wi-Fi SSID"
+            default ""
+            help
+                SSID of the 2.4 GHz Wi-Fi network to connect to.
+
+        config WANAKA_WIFI_PASSWORD
+            string "Wi-Fi Password"
+            default ""
+            help
+                WPA2/WPA3 password for the Wi-Fi network (leave blank for open networks).
+    endmenu
+
+    menu "MQTT Configuration"
+        config WANAKA_MQTT_BROKER_URI
+            string "Mosquitto MQTT Broker URI"
+            default "mqtt://wanaka.local:1883"
+            help
+                Broker URI of the Wanaka Security Mosquitto instance
+                (e.g. mqtt://192.168.1.50:1883 or mqtt://wanaka.local:1883).
+
+        config WANAKA_MQTT_USERNAME
+            string "MQTT Username (optional)"
+            default ""
+            help
+                Optional Mosquitto username. Leave empty for anonymous LAN access.
+
+        config WANAKA_MQTT_PASSWORD
+            string "MQTT Password (optional)"
+            default ""
+            help
+                Optional Mosquitto password.
+    endmenu
+
+    menu "Node & Multi-Endpoint Configuration"
+        config WANAKA_NODE_LOCATION
+            string "Default Node Location"
+            default "Living Room"
+            help
+                Physical location reported during Auto Configuration for local endpoints.
+
+        config WANAKA_MAX_ENDPOINTS
+            int "Maximum logical endpoints on this ESP32-C6"
+            range 1 32
+            default 16
+            help
+                Maximum combined number of local sensors, local buzzer/siren actuators,
+                and attached Thread child sensors hosted by this ESP32-C6 node.
+
+        config WANAKA_PRIMARY_SENSOR_ENABLE
+            bool "Enable primary local sensor endpoint"
+            default y
+            help
+                Registers a primary local sensor endpoint on this ESP32-C6 node.
+
+        config WANAKA_PRIMARY_SENSOR_NAME
+            string "Primary local sensor name"
+            depends on WANAKA_PRIMARY_SENSOR_ENABLE
+            default "Front Door Sensor"
+
+        choice WANAKA_PRIMARY_SENSOR_TYPE
+            prompt "Primary local sensor type"
+            depends on WANAKA_PRIMARY_SENSOR_ENABLE
+            default WANAKA_PRIMARY_SENSOR_TYPE_DOOR
+
+            config WANAKA_PRIMARY_SENSOR_TYPE_DOOR
+                bool "DOOR"
+            config WANAKA_PRIMARY_SENSOR_TYPE_WINDOW
+                bool "WINDOW"
+            config WANAKA_PRIMARY_SENSOR_TYPE_MOTION
+                bool "MOTION"
+            config WANAKA_PRIMARY_SENSOR_TYPE_SMOKE
+                bool "SMOKE"
+        endchoice
+
+        config WANAKA_PRIMARY_SENSOR_GPIO
+            int "Primary sensor input GPIO (-1 = none / BOOT button test only)"
+            depends on WANAKA_PRIMARY_SENSOR_ENABLE
+            range -1 30
+            default -1
+            help
+                Optional digital input GPIO (active-low with internal pull-up) for a
+                wired reed switch, PIR output, or smoke relay. Set to -1 if no external
+                sensor is wired yet.
+
+        config WANAKA_SIREN_ENABLE
+            bool "Enable local Buzzer / Siren endpoint"
+            default y
+            help
+                Registers a SIREN endpoint on this ESP32-C6 so wanaka_security can send
+                MQTT fire/silence commands to this node (flashes status LED red and drives
+                the optional buzzer GPIO).
+
+        config WANAKA_SIREN_NAME
+            string "Local Siren endpoint name"
+            depends on WANAKA_SIREN_ENABLE
+            default "Node Siren"
+
+        config WANAKA_SIREN_GPIO
+            int "Buzzer / Siren output GPIO (-1 = status LED only)"
+            depends on WANAKA_SIREN_ENABLE
+            range -1 30
+            default -1
+            help
+                GPIO driving an external buzzer or siren relay. Leave at -1 to indicate
+                siren activation via the onboard RGB LED only.
+
+        config WANAKA_SIREN_USE_PWM
+            bool "Drive buzzer with LEDC PWM tone (passive piezo buzzer)"
+            depends on WANAKA_SIREN_ENABLE
+            default y
+            help
+                Enable for passive piezo buzzers (outputs a square wave tone).
+                Disable for active buzzers or relay modules (simple digital HIGH/LOW).
+
+        config WANAKA_SIREN_FREQ_HZ
+            int "Passive buzzer PWM frequency (Hz)"
+            depends on WANAKA_SIREN_ENABLE && WANAKA_SIREN_USE_PWM
+            range 200 10000
+            default 2700
+
+        config WANAKA_TEST_BUTTON_GPIO
+            int "Test alert button GPIO (-1 = disabled, 9 = DevKit BOOT button)"
+            range -1 30
+            default 9
+            help
+                Pressing this active-low button publishes a test alert for the primary
+                local sensor over MQTT so you can test the full alarm & siren loop
+                without external hardware.
+    endmenu
+
+    menu "IEEE 802.15.4 Sub-Sensor Radio (Zigbee / Thread)"
+        choice WANAKA_SUBNET_MODE
+            prompt "802.15.4 sub-sensor radio protocol"
+            default WANAKA_SUBNET_ZIGBEE
+            help
+                Select which IEEE 802.15.4 sub-sensor stack runs alongside Wi-Fi + MQTT
+                on this ESP32-C6 board. Flash different ESP32-C6 nodes with Zigbee,
+                Thread, or Wi-Fi-only depending on the sensors attached to each node.
+
+            config WANAKA_SUBNET_NONE
+                bool "None (Wi-Fi + Local GPIO sensors only)"
+
+            config WANAKA_SUBNET_ZIGBEE
+                bool "Zigbee 3.0 Coordinator + IAS Zone (SONOFF SNZB-04PR2, etc.)"
+                select ZB_ENABLED
+                select ESP_COEX_SW_COEXIST_ENABLE
+
+            config WANAKA_SUBNET_THREAD
+                bool "Thread (OpenThread 802.15.4 child sensor bridge)"
+                select OPENTHREAD_ENABLED
+                select ESP_COEX_SW_COEXIST_ENABLE
+        endchoice
+
+        config WANAKA_ZIGBEE_CHANNEL_MASK
+            hex "Zigbee primary channel mask (0x07FFF800 = all channels 11-26)"
+            depends on WANAKA_SUBNET_ZIGBEE
+            default 0x07FFF800
+            help
+                IEEE 802.15.4 channel bitmask for forming the Zigbee 3.0 network.
+                0x07FFF800 scans all channels (11-26); e.g. 0x00008000 locks to channel 15.
+
+        config WANAKA_ZIGBEE_MAX_CHILDREN
+            int "Maximum direct Zigbee children"
+            depends on WANAKA_SUBNET_ZIGBEE
+            range 1 32
+            default 16
+
+        config WANAKA_ZIGBEE_PERMIT_JOIN_ON_BOOT_SEC
+            int "Open Zigbee pairing window on boot (seconds, 0 = only on MQTT Auto Configuration)"
+            depends on WANAKA_SUBNET_ZIGBEE
+            range 0 254
+            default 180
+            help
+                Automatically opens Zigbee Permit Join after forming/restarting the
+                network so sensors like SONOFF SNZB-04PR2 can pair right away.
+                Clicking Auto Configuration in wanaka_security also re-opens Permit Join.
+
+        config WANAKA_ZIGBEE_PERMIT_JOIN_DISCOVER_SEC
+            int "Zigbee Permit Join duration on MQTT Auto Configuration (seconds)"
+            depends on WANAKA_SUBNET_ZIGBEE
+            range 30 254
+            default 180
+
+        config WANAKA_THREAD_UDP_PORT
+            int "Thread child sensor UDP JSON bridge port"
+            depends on WANAKA_SUBNET_THREAD
+            range 1024 65535
+            default 5684
+            help
+                UDP port on the OpenThread IPv6 interface where Thread child sensors
+                send register/alert/warn/fail JSON messages and receive arm/disarm/siren
+                commands.
+    endmenu
+
+    menu "Status LED Configuration"
+        config WANAKA_LED_GPIO
+            int "Onboard RGB LED GPIO number"
+            range 0 30
+            default 8
+            help
+                GPIO pin connected to the onboard WS2812 addressable RGB LED.
+                ESP32-C6-DevKitC-1 and ESP32-C6-DevKitM-1 use GPIO 8.
+
+        config WANAKA_BLINK_PERIOD_MS
+            int "LED flash half-period during siren alert (ms)"
+            range 50 10000
+            default 500
+            help
+                Half-period in milliseconds used when flashing the red LED during the
+                initial siren alert window.
+
+        config WANAKA_SIREN_LED_FLASH_SECONDS
+            int "Siren red LED flash duration (seconds)"
+            range 0 300
+            default 10
+            help
+                How long the status LED flashes red when a siren alert fires before
+                switching to a steady (fixed) red LED. Set to 0 to stay solid red
+                immediately without flashing.
+
+        config WANAKA_LED_BRIGHTNESS
+            int "LED brightness (1-255)"
+            range 1 255
+            default 24
+            help
+                RGB channel intensity (1-255). Kept modest by default because the
+                onboard WS2812 LED on ESP32-C6 DevKits is very bright at full power.
+
+        choice WANAKA_LED_COLOR_ORDER
+            prompt "Onboard RGB LED wire color order"
+            default WANAKA_LED_COLOR_ORDER_RGB
+            help
+                Select the wire byte order of your board's addressable RGB LED.
+                If Red and Green appear swapped, toggle between RGB and GRB.
+
+            config WANAKA_LED_COLOR_ORDER_RGB
+                bool "RGB"
+            config WANAKA_LED_COLOR_ORDER_GRB
+                bool "GRB"
+        endchoice
+    endmenu
+
+endmenu

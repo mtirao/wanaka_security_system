@@ -17,6 +17,7 @@ Key domain responsibilities:
 - **Framework:** Haskell **IHP** managed via Nix Flakes (`flake.nix`) and `devenv`. Do not introduce Stack or Cabal-only workflows alongside `flake.nix` without explicit approval.
 - **Database:** **PostgreSQL only** (IHP does not support SQLite3). `Application/Schema.sql` is the single source of truth for schema definitions.
 - **Messaging:** **Mosquitto MQTT** via `net-mqtt`. Do not replace MQTT with HTTP polling for ESP32-C6 sensor ingestion.
+- **Sensor Firmware:** ESP32-C6 firmware lives in `wanaka_sensor/` and is built with **C / ESP-IDF** targeting `esp32c6`.
 - **Generated code:** Never hand-edit files in `build/Generated/`. Always modify `Application/Schema.sql` and run `build-generated-code`.
 - **API backward compatibility:** Preserve existing `/api/wanaka/*` endpoints and JSON payload keys unless the user explicitly approves a breaking API change.
 

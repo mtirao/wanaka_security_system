@@ -26,6 +26,9 @@ This file provides guidance to Claude Code (and compatible AI coding assistants)
   - `Web/Controller/` — Web UI controllers (`Sessions`, `Dashboard`, `Devices`, `Users`) and REST API controllers (`Accounts`, `Profiles`, `Activities`, `Messages`, `Zones`, `Sensors`, `Relations`).
   - `Web/View/` & `static/` — HSX views (`Dashboard`, `Devices`, `Sessions`, `Users`, `Components`, `Layout`), `static/app.css`, and `static/app.js` (including 2-second `/arm/status` polling).
   - `Main.hs` — Application entrypoint seeding the initial Admin user, starting the IHP server, and supervising the background MQTT subscriber thread.
+- `wanaka_sensor/` — ESP32-C6 edge sensor firmware built with **C / ESP-IDF** (`CMakeLists.txt`, `sdkconfig.defaults`, `main/main.c`, `main/status_led.c`, `main/idf_component.yml`).
+- `wanaka_sensor_swift/` — ESP32-C6 edge sensor firmware experiment built with **Embedded Swift + ESP-IDF** (`CMakeLists.txt`, `sdkconfig.defaults`, `main/Main.swift`, `main/StatusLed.swift`, `main/BridgingHeader.h`, `main/BridgingHelpers.c`, `main/idf_component.yml`).
+- `wanaka_sensor_rust/` — ESP32-C6 edge sensor firmware experiment built with pure bare-metal **Rust (`no_std` / `esp-hal`)** (`Cargo.toml`, `.cargo/config.toml`, `build.rs`, `src/main.rs`, `src/status_led.rs`).
 - `legacy_scotty/` — Archived pre-migration Scotty + SQLite3 implementation (kept outside `wanaka_security/` so IHP's Nix builder does not scan it).
 - `README.md`, `wanaka_security/README.md` — Project, Web UI, MQTT protocol, and API documentation.
 - `AGENTS.md` — Universal agent rules, invariants, and verification commands.

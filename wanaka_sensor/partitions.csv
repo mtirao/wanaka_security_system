@@ -1,0 +1,6 @@
+# Wanaka Sensor partition table (fits 4 MB and 8 MB ESP32-C6 boards)
+# Provides 3 MB for the application (Wi-Fi + MQTT + TLS + future OpenThread)
+# Name,   Type, SubType, Offset,  Size, Flags
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 3M,

@@ -6,3 +6,12 @@ wanaka_security/.devenv*
 wanaka_security/.direnv/
 wanaka_security/result
 legacy_scotty/wanaka.db
+wanaka_sensor/build/
+wanaka_sensor/managed_components/
+wanaka_sensor/sdkconfig
+wanaka_sensor/sdkconfig.old
+wanaka_sensor_swift/build/
+wanaka_sensor_swift/managed_components/
+wanaka_sensor_swift/sdkconfig
+wanaka_sensor_swift/sdkconfig.old
+wanaka_sensor_rust/target/
