@@ -1,27 +1,28 @@
 [Unit]
-Description=Wanaka Security (Haskell IHP + Mosquitto MQTT Home Security Hub)
+Description=Wanaka Security (Rust + SQLite + Mosquitto MQTT Home Security Backend)
 Documentation=https://github.com/mtirao/wanaka_security_system
-After=network-online.target postgresql.service mosquitto.service
-Wants=network-online.target postgresql.service mosquitto.service
+After=network-online.target mosquitto.service
+Wants=network-online.target mosquitto.service
 
 [Service]
 Type=simple
 User=wanaka
 Group=wanaka
-WorkingDirectory=/opt/wanaka-security/repo/wanaka_security
+WorkingDirectory=/var/lib/wanaka-security
 EnvironmentFile=/etc/wanaka-security/wanaka.env
-ExecStart=/opt/wanaka-security/current-server/bin/RunProdServer
+ExecStart=/opt/wanaka-security/bin/wanaka-security
 Restart=always
-RestartSec=5
+RestartSec=3
 StandardOutput=journal
 StandardError=journal
 
-# Basic systemd hardening
+# Resource & security hardening for Raspberry Pi Zero 2 W (512 MB RAM)
+MemoryMax=128M
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/wanaka-security /tmp
+ReadWritePaths=/var/lib/wanaka-security /tmp
 
 [Install]
 WantedBy=multi-user.target

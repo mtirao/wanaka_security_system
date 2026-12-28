@@ -1,0 +1,54 @@
+name: WanakaSecurity
+options:
+  bundleIdPrefix: com.mtirao
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+
+packages:
+  WanakaSecurityKit:
+    path: Packages/WanakaSecurityKit
+
+targets:
+  WanakaSecurity:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: WanakaSecurity
+    dependencies:
+      - package: WanakaSecurityKit
+    info:
+      path: WanakaSecurity/Info.plist
+      properties:
+        CFBundleDisplayName: Wanaka Security
+        CFBundleShortVersionString: "0.2.0"
+        CFBundleVersion: "1"
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: Wanaka Security connects to your local Raspberry Pi hub on your home network.
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mtirao.wanakasecurity
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+      configs:
+        Debug:
+          ENABLE_TESTABILITY: YES
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+schemes:
+  WanakaSecurity:
+    build:
+      targets:
+        WanakaSecurity: all
+    run:
+      config: Debug
+    archive:
+      config: Release

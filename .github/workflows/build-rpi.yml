@@ -1,4 +1,4 @@
-name: Build Raspberry Pi (aarch64-linux) Release
+name: Build Raspberry Pi Zero 2 W (aarch64-linux) Release
 
 on:
   push:
@@ -8,15 +8,6 @@ on:
       - 'wanaka_security/**'
       - '.github/workflows/build-rpi.yml'
   workflow_dispatch:
-    inputs:
-      nix_target:
-        description: 'Flake package target to build'
-        required: true
-        default: 'unoptimized-prod-server'
-        type: choice
-        options:
-          - unoptimized-prod-server
-          - optimized-prod-server
 
 permissions:
   contents: write
@@ -27,47 +18,43 @@ concurrency:
 
 jobs:
   build-aarch64:
-    name: Build aarch64-linux binary closure
+    name: Build & Test aarch64-linux Rust binary
     runs-on: ubuntu-24.04-arm
-    env:
-      NIX_TARGET: ${{ inputs.nix_target || 'unoptimized-prod-server' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Determinate Nix
-        uses: DeterminateSystems/nix-installer-action@main
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
         with:
-          extra-conf: |
-            extra-substituters = https://devenv.cachix.org https://cachix.cachix.org https://digitallyinduced.cachix.org https://cache.digitallyinduced.com/public
-            extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw= cachix.cachix.org-1:eWNHQldwUO7G2VkjpnjDbWwy4KQ/HNxht7H4SSoMckM= digitallyinduced.cachix.org-1:y+wQvrnxQ+PdEsCt91rmvv39qRCYzEgGQaldK26hCKE= public:kR6JCoqAIMaO4s+EdDGh+jsHEHnoLq4ZLJPMCo0hcIQ=
+          components: clippy
 
-      - name: Enable Magic Nix Cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wanaka_security
 
-      - name: Build Wanaka Security (aarch64-linux)
-        id: build
+      - name: Run Clippy and Integration Tests
         working-directory: wanaka_security
         run: |
-          SERVER_OUT="$(nix build "path:.#packages.aarch64-linux.${NIX_TARGET}" \
-            --impure \
-            --accept-flake-config \
-            --no-link \
-            --print-out-paths)"
-          echo "Built store path: ${SERVER_OUT}"
-          echo "server_out=${SERVER_OUT}" >> "$GITHUB_OUTPUT"
+          cargo clippy --all-targets -- -D warnings
+          cargo test
 
-      - name: Export minimal runtime Nix binary cache
+      - name: Build Release Binary (aarch64-linux)
+        working-directory: wanaka_security
         run: |
-          SERVER_OUT="${{ steps.build.outputs.server_out }}"
-          rm -rf /tmp/wanaka-rpi-cache dist-rpi
-          mkdir -p /tmp/wanaka-rpi-cache dist-rpi
+          cargo build --release
+          ls -lh target/release/wanaka-security
 
-          nix copy --to "file:///tmp/wanaka-rpi-cache?compression=zstd" "$SERVER_OUT"
-          tar -cf dist-rpi/wanaka-security-rpi-aarch64.tar -C /tmp/wanaka-rpi-cache .
-          printf '%s\n' "$SERVER_OUT" > dist-rpi/rpi-store-path.txt
-          (cd dist-rpi && sha256sum wanaka-security-rpi-aarch64.tar rpi-store-path.txt > sha256sums.txt)
+      - name: Package Release Tarball
+        run: |
+          rm -rf dist-rpi
+          mkdir -p dist-rpi
+          cp wanaka_security/target/release/wanaka-security dist-rpi/wanaka-security
+          tar -czf dist-rpi/wanaka-security-rpi-aarch64.tar.gz -C dist-rpi wanaka-security
+          rm -f dist-rpi/wanaka-security
+          (cd dist-rpi && sha256sum wanaka-security-rpi-aarch64.tar.gz > sha256sums.txt)
           ls -lh dist-rpi
 
       - name: Publish rolling rpi-latest GitHub Release
@@ -75,14 +62,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="rpi-latest"
-          NOTES="Prebuilt Raspberry Pi (aarch64-linux) runtime Nix closure for commit \`${GITHUB_SHA}\` (target: \`${NIX_TARGET}\`).
+          NOTES="Prebuilt Raspberry Pi Zero 2 W (aarch64-linux) Rust + SQLite backend binary for commit \`${GITHUB_SHA}\`.
 
           Installed automatically by \`deploy/raspberrypi/install.sh\` and \`deploy/raspberrypi/update.sh\` with zero compilation on the Raspberry Pi."
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
-              dist-rpi/wanaka-security-rpi-aarch64.tar \
-              dist-rpi/rpi-store-path.txt \
+              dist-rpi/wanaka-security-rpi-aarch64.tar.gz \
               dist-rpi/sha256sums.txt \
               --clobber
             gh release edit "$TAG" \
@@ -91,8 +77,7 @@ jobs:
               --notes "$NOTES"
           else
             gh release create "$TAG" \
-              dist-rpi/wanaka-security-rpi-aarch64.tar \
-              dist-rpi/rpi-store-path.txt \
+              dist-rpi/wanaka-security-rpi-aarch64.tar.gz \
               dist-rpi/sha256sums.txt \
               --target "$GITHUB_SHA" \
               --title "Raspberry Pi Prebuilt (latest)" \

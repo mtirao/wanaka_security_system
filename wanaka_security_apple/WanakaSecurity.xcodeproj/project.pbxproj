@@ -1,0 +1,521 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1B936A576D3C8A981801DAFA /* PlatformCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A7B0727DA34686BD38E3B89 /* PlatformCompat.swift */; };
+		24893835C80C4139343A1F86 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0C130AD555D637754D3A03A /* AppStore.swift */; };
+		2807AC6597745E53068B124F /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E6F0DF4F0D5CBF89A5EC25 /* AccountView.swift */; };
+		29B820D4C41BF368BD111BDF /* MainShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F978ABFE3BDA2073C2F5C7C /* MainShellView.swift */; };
+		486CC2EF401940D4B9F855EF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FB52E1086A8101ECFEF96AAB /* Assets.xcassets */; };
+		552D70364DC2975AEE3E2B0B /* ActivityLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A5A43FD0ED9491CDF4A905 /* ActivityLogView.swift */; };
+		5A225EE66EBFADC24321DA46 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38F35EB070E02B7FC593BEB /* Theme.swift */; };
+		6AC2FBE2BC45AA685A1390F9 /* UsersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CBC81E24F3FDE5A2160B427 /* UsersView.swift */; };
+		91A543181035DD6B7687A293 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2CA9E1AA2365066D079135F /* LoginView.swift */; };
+		9BE92B6BC754C167BD208177 /* CustomArmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4EC0FA0F1ADDB0C4909C85F /* CustomArmSheet.swift */; };
+		A32D5C4735A4D94B05F981A9 /* ZoneEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C086E64902E6FB73953C4FA /* ZoneEditorSheet.swift */; };
+		AAEAC57B1D3F2CDBB51E1171 /* WanakaSecurityKit in Frameworks */ = {isa = PBXBuildFile; productRef = F3FDC731A3EECB10F17E81EB /* WanakaSecurityKit */; };
+		B425A63E38A6EA852D4824E6 /* SheetChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4727D2338924DC62F3EBCD3A /* SheetChrome.swift */; };
+		BB8EA7616F2F0AD7118B19CE /* UserEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C8F4EED42F98802469ABF5F /* UserEditorSheet.swift */; };
+		D546646D8E83156E55D2B318 /* ZonesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAA63C7B6FE447EC4386ECE0 /* ZonesView.swift */; };
+		E15E3C179564A221C1CD90CB /* SensorsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A9A7811D42747FCC24642C8 /* SensorsView.swift */; };
+		E22A20775B709B9A5E076F99 /* WanakaSecurityApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491AE11D66E161260B4EC6A7 /* WanakaSecurityApp.swift */; };
+		F8637AED9E3253903066E919 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D4B8030EB9E598F288E799 /* DashboardView.swift */; };
+		FBE4EC8B1214904900CBAD1B /* SensorEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B054B7195828EC12AB57D65 /* SensorEditorSheet.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1CBC81E24F3FDE5A2160B427 /* UsersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsersView.swift; sourceTree = "<group>"; };
+		3B054B7195828EC12AB57D65 /* SensorEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorEditorSheet.swift; sourceTree = "<group>"; };
+		4727D2338924DC62F3EBCD3A /* SheetChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetChrome.swift; sourceTree = "<group>"; };
+		491AE11D66E161260B4EC6A7 /* WanakaSecurityApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WanakaSecurityApp.swift; sourceTree = "<group>"; };
+		5C8F4EED42F98802469ABF5F /* UserEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserEditorSheet.swift; sourceTree = "<group>"; };
+		6A9A7811D42747FCC24642C8 /* SensorsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorsView.swift; sourceTree = "<group>"; };
+		71A5A43FD0ED9491CDF4A905 /* ActivityLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLogView.swift; sourceTree = "<group>"; };
+		7A7B0727DA34686BD38E3B89 /* PlatformCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformCompat.swift; sourceTree = "<group>"; };
+		7C086E64902E6FB73953C4FA /* ZoneEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoneEditorSheet.swift; sourceTree = "<group>"; };
+		92E6F0DF4F0D5CBF89A5EC25 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		9F978ABFE3BDA2073C2F5C7C /* MainShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainShellView.swift; sourceTree = "<group>"; };
+		A38F35EB070E02B7FC593BEB /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B0C130AD555D637754D3A03A /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		B48CDB8F8E23B6CE2129D302 /* WanakaSecurityKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WanakaSecurityKit; path = Packages/WanakaSecurityKit; sourceTree = SOURCE_ROOT; };
+		B4EC0FA0F1ADDB0C4909C85F /* CustomArmSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomArmSheet.swift; sourceTree = "<group>"; };
+		C2CA9E1AA2365066D079135F /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		D12AA4F29CF5DBB6BE6C619F /* WanakaSecurity.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WanakaSecurity.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E028250CCD1234D1C713BE2F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E0D4B8030EB9E598F288E799 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		FAA63C7B6FE447EC4386ECE0 /* ZonesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZonesView.swift; sourceTree = "<group>"; };
+		FB52E1086A8101ECFEF96AAB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4F080504B01A8C2B68B17C32 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAEAC57B1D3F2CDBB51E1171 /* WanakaSecurityKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		157E505F86810E781102F7C0 /* WanakaSecurity */ = {
+			isa = PBXGroup;
+			children = (
+				FB52E1086A8101ECFEF96AAB /* Assets.xcassets */,
+				E028250CCD1234D1C713BE2F /* Info.plist */,
+				C469D0B014E9581AB826E45B /* App */,
+				327B15A1220033C22249D7E6 /* Features */,
+				1BBDFF090CC0396DFDE45FE6 /* Support */,
+			);
+			path = WanakaSecurity;
+			sourceTree = "<group>";
+		};
+		1BBDFF090CC0396DFDE45FE6 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				7A7B0727DA34686BD38E3B89 /* PlatformCompat.swift */,
+				4727D2338924DC62F3EBCD3A /* SheetChrome.swift */,
+				A38F35EB070E02B7FC593BEB /* Theme.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		327B15A1220033C22249D7E6 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				75B875A880EFC22E9AB4C7F7 /* Account */,
+				FC5DC1F69C3A65F4E340C5F8 /* Auth */,
+				737E4BE9A1554F865BAD8905 /* Dashboard */,
+				9276691A5C6989C11B932A5D /* Events */,
+				CC615264EC2406553041D4F9 /* Navigation */,
+				C242699623965CF45AA72F6E /* Sensors */,
+				9BD15A03D444390FA6634C26 /* Users */,
+				9C4FA836976246F711D6852F /* Zones */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		5ABFBA0856AA4DA72818BFB9 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D12AA4F29CF5DBB6BE6C619F /* WanakaSecurity.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		737E4BE9A1554F865BAD8905 /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				B4EC0FA0F1ADDB0C4909C85F /* CustomArmSheet.swift */,
+				E0D4B8030EB9E598F288E799 /* DashboardView.swift */,
+			);
+			path = Dashboard;
+			sourceTree = "<group>";
+		};
+		75B875A880EFC22E9AB4C7F7 /* Account */ = {
+			isa = PBXGroup;
+			children = (
+				92E6F0DF4F0D5CBF89A5EC25 /* AccountView.swift */,
+			);
+			path = Account;
+			sourceTree = "<group>";
+		};
+		9276691A5C6989C11B932A5D /* Events */ = {
+			isa = PBXGroup;
+			children = (
+				71A5A43FD0ED9491CDF4A905 /* ActivityLogView.swift */,
+			);
+			path = Events;
+			sourceTree = "<group>";
+		};
+		9BD15A03D444390FA6634C26 /* Users */ = {
+			isa = PBXGroup;
+			children = (
+				5C8F4EED42F98802469ABF5F /* UserEditorSheet.swift */,
+				1CBC81E24F3FDE5A2160B427 /* UsersView.swift */,
+			);
+			path = Users;
+			sourceTree = "<group>";
+		};
+		9C4FA836976246F711D6852F /* Zones */ = {
+			isa = PBXGroup;
+			children = (
+				7C086E64902E6FB73953C4FA /* ZoneEditorSheet.swift */,
+				FAA63C7B6FE447EC4386ECE0 /* ZonesView.swift */,
+			);
+			path = Zones;
+			sourceTree = "<group>";
+		};
+		C242699623965CF45AA72F6E /* Sensors */ = {
+			isa = PBXGroup;
+			children = (
+				3B054B7195828EC12AB57D65 /* SensorEditorSheet.swift */,
+				6A9A7811D42747FCC24642C8 /* SensorsView.swift */,
+			);
+			path = Sensors;
+			sourceTree = "<group>";
+		};
+		C3478F7450B15B280C7778BF /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				B48CDB8F8E23B6CE2129D302 /* WanakaSecurityKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		C469D0B014E9581AB826E45B /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B0C130AD555D637754D3A03A /* AppStore.swift */,
+				491AE11D66E161260B4EC6A7 /* WanakaSecurityApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		CC615264EC2406553041D4F9 /* Navigation */ = {
+			isa = PBXGroup;
+			children = (
+				9F978ABFE3BDA2073C2F5C7C /* MainShellView.swift */,
+			);
+			path = Navigation;
+			sourceTree = "<group>";
+		};
+		D671C7E300667F7E102B3579 = {
+			isa = PBXGroup;
+			children = (
+				C3478F7450B15B280C7778BF /* Packages */,
+				157E505F86810E781102F7C0 /* WanakaSecurity */,
+				5ABFBA0856AA4DA72818BFB9 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FC5DC1F69C3A65F4E340C5F8 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				C2CA9E1AA2365066D079135F /* LoginView.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8D3D12C719648C269DEF2736 /* WanakaSecurity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0C72F05540C6EF9BBD17B0F5 /* Build configuration list for PBXNativeTarget "WanakaSecurity" */;
+			buildPhases = (
+				9C05B2BF9935CE1D0848636D /* Sources */,
+				D8F84DB40DAA261AE580AB89 /* Resources */,
+				4F080504B01A8C2B68B17C32 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WanakaSecurity;
+			packageProductDependencies = (
+				F3FDC731A3EECB10F17E81EB /* WanakaSecurityKit */,
+			);
+			productName = WanakaSecurity;
+			productReference = D12AA4F29CF5DBB6BE6C619F /* WanakaSecurity.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		44375CAC2A1FF4992CF99F2C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					8D3D12C719648C269DEF2736 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 31A05D90C9E4647E119AECF8 /* Build configuration list for PBXProject "WanakaSecurity" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D671C7E300667F7E102B3579;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				38EC89D091E088ADC341FEF9 /* XCLocalSwiftPackageReference "Packages/WanakaSecurityKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5ABFBA0856AA4DA72818BFB9 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8D3D12C719648C269DEF2736 /* WanakaSecurity */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D8F84DB40DAA261AE580AB89 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				486CC2EF401940D4B9F855EF /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9C05B2BF9935CE1D0848636D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2807AC6597745E53068B124F /* AccountView.swift in Sources */,
+				552D70364DC2975AEE3E2B0B /* ActivityLogView.swift in Sources */,
+				24893835C80C4139343A1F86 /* AppStore.swift in Sources */,
+				9BE92B6BC754C167BD208177 /* CustomArmSheet.swift in Sources */,
+				F8637AED9E3253903066E919 /* DashboardView.swift in Sources */,
+				91A543181035DD6B7687A293 /* LoginView.swift in Sources */,
+				29B820D4C41BF368BD111BDF /* MainShellView.swift in Sources */,
+				1B936A576D3C8A981801DAFA /* PlatformCompat.swift in Sources */,
+				FBE4EC8B1214904900CBAD1B /* SensorEditorSheet.swift in Sources */,
+				E15E3C179564A221C1CD90CB /* SensorsView.swift in Sources */,
+				B425A63E38A6EA852D4824E6 /* SheetChrome.swift in Sources */,
+				5A225EE66EBFADC24321DA46 /* Theme.swift in Sources */,
+				BB8EA7616F2F0AD7118B19CE /* UserEditorSheet.swift in Sources */,
+				6AC2FBE2BC45AA685A1390F9 /* UsersView.swift in Sources */,
+				E22A20775B709B9A5E076F99 /* WanakaSecurityApp.swift in Sources */,
+				A32D5C4735A4D94B05F981A9 /* ZoneEditorSheet.swift in Sources */,
+				D546646D8E83156E55D2B318 /* ZonesView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		41D8B9E1216B5C4FE6F1C931 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8165A4BFCA29C4655224514C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = E5YV4NK229;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WanakaSecurity/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.com.wanaka.wanakasecurity;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		9187BF7BCE392D050242005F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D40F96B4C4892524FD088976 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = E5YV4NK229;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_TESTABILITY = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WanakaSecurity/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ar.com.wanaka.wanakasecurity;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0C72F05540C6EF9BBD17B0F5 /* Build configuration list for PBXNativeTarget "WanakaSecurity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D40F96B4C4892524FD088976 /* Debug */,
+				8165A4BFCA29C4655224514C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		31A05D90C9E4647E119AECF8 /* Build configuration list for PBXProject "WanakaSecurity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9187BF7BCE392D050242005F /* Debug */,
+				41D8B9E1216B5C4FE6F1C931 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		38EC89D091E088ADC341FEF9 /* XCLocalSwiftPackageReference "Packages/WanakaSecurityKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/WanakaSecurityKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F3FDC731A3EECB10F17E81EB /* WanakaSecurityKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WanakaSecurityKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 44375CAC2A1FF4992CF99F2C /* Project object */;
+}

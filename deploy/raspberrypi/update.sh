@@ -2,10 +2,11 @@
 set -euo pipefail
 
 # =============================================================================
-# Wanaka Security — Fast Update Script (run on the Raspberry Pi)
+# Wanaka Security — Fast Update Script (run on the Raspberry Pi Zero 2 W)
 #
-# Pulls latest code from git, applies any new SQL migrations, rebuilds the
-# IHP server via Nix (reusing cached dependencies), and restarts systemd.
+# Pulls latest deployment metadata, fetches the latest prebuilt aarch64 Rust
+# binary, updates the systemd unit, and restarts wanaka-security.service.
+# Embedded SQLite migrations run automatically on startup.
 #
 # Usage:
 #   sudo bash /opt/wanaka-security/repo/deploy/raspberrypi/update.sh
@@ -19,63 +20,31 @@ fi
 APP_USER="wanaka"
 INSTALL_ROOT="/opt/wanaka-security"
 REPO_DIR="${INSTALL_ROOT}/repo"
-SERVER_LINK="${INSTALL_ROOT}/current-server"
+BIN_PATH="${INSTALL_ROOT}/bin/wanaka-security"
 ENV_FILE="/etc/wanaka-security/wanaka.env"
 BRANCH="${WANAKA_BRANCH:-main}"
-NIX_TARGET="${WANAKA_NIX_TARGET:-unoptimized-prod-server}"
-NIX_BIN="$(command -v nix || echo /nix/var/nix/profiles/default/bin/nix)"
 
 if [ ! -f "$ENV_FILE" ]; then
     echo "Error: ${ENV_FILE} not found. Run install.sh first." >&2
     exit 1
 fi
 
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-
-echo "==> [1/4] Pulling latest '${BRANCH}'..."
+echo "==> [1/3] Pulling latest '${BRANCH}'..."
 sudo -u "$APP_USER" git -C "$REPO_DIR" fetch origin "$BRANCH"
 sudo -u "$APP_USER" git -C "$REPO_DIR" checkout "$BRANCH"
 sudo -u "$APP_USER" git -C "$REPO_DIR" pull --ff-only origin "$BRANCH"
 
-echo "==> [2/4] Applying any pending PostgreSQL migrations..."
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS wanaka_applied_migrations (filename TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT NOW() NOT NULL);"
-for mig in "${REPO_DIR}"/wanaka_security/Application/Migration/*.sql; do
-    [ -f "$mig" ] || continue
-    base="$(basename "$mig")"
-    already="$(psql "$DATABASE_URL" -tA -c "SELECT 1 FROM wanaka_applied_migrations WHERE filename='${base}';")"
-    if [ "$already" != "1" ]; then
-        echo "    Applying migration: ${base}"
-        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$mig"
-        psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO wanaka_applied_migrations (filename) VALUES ('${base}');"
-    fi
-done
-
 ARCH="$(uname -m)"
-echo "==> [3/4] Installing Wanaka Security server binary..."
+echo "==> [2/3] Updating Wanaka Security Rust binary..."
 if [ "${WANAKA_BUILD_LOCAL:-0}" != "1" ] && [ "$ARCH" = "aarch64" ]; then
-    if bash "${REPO_DIR}/deploy/raspberrypi/fetch-prebuilt.sh" "$SERVER_LINK"; then
-        echo "    Updated to prebuilt aarch64-linux binary from GitHub Releases."
-    else
-        if [ "${WANAKA_PREBUILT_ONLY:-0}" = "1" ]; then
-            echo "Error: Could not download prebuilt release and WANAKA_PREBUILT_ONLY=1 is set." >&2
-            exit 1
-        fi
-        echo "    Prebuilt release unavailable; falling back to local Nix build (${NIX_TARGET})..."
-        "$NIX_BIN" build "path:${REPO_DIR}/wanaka_security#${NIX_TARGET}" \
-            --impure \
-            --accept-flake-config \
-            --out-link "$SERVER_LINK"
-    fi
+    bash "${REPO_DIR}/deploy/raspberrypi/fetch-prebuilt.sh" "$BIN_PATH"
 else
-    echo "    Building path:${REPO_DIR}/wanaka_security#${NIX_TARGET} locally..."
-    "$NIX_BIN" build "path:${REPO_DIR}/wanaka_security#${NIX_TARGET}" \
-        --impure \
-        --accept-flake-config \
-        --out-link "$SERVER_LINK"
+    (cd "${REPO_DIR}/wanaka_security" && cargo build --release)
+    install -m 0755 "${REPO_DIR}/wanaka_security/target/release/wanaka-security" "${BIN_PATH}.new"
+    mv -f "${BIN_PATH}.new" "$BIN_PATH"
 fi
 
-echo "==> [4/4] Updating systemd unit and restarting service..."
+echo "==> [3/3] Updating systemd unit and restarting service..."
 cp "${REPO_DIR}/deploy/raspberrypi/wanaka-security.service" /etc/systemd/system/wanaka-security.service
 systemctl daemon-reload
 systemctl restart wanaka-security.service

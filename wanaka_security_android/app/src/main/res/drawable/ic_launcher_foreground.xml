@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Safe zone is central 66dp (21..87); shield occupies ~28..80 horizontally, 26..83 vertically -->
+    <!-- Soft shadow beneath shield -->
+    <path
+        android:pathData="M54,28.5 C64,28.5 74.5,33.2 77.6,35.6 C78.5,36.3 79,37.3 79,38.5 C79,48.5 78.2,54.8 75.8,61.0 C72.5,69.6 63.5,77.8 55.4,82.4 C54.5,82.9 53.5,82.9 52.6,82.4 C44.5,77.8 35.5,69.6 32.2,61.0 C29.8,54.8 29,48.5 29,38.5 C29,37.3 29.5,36.3 30.4,35.6 C33.5,33.2 44,28.5 54,28.5 Z"
+        android:fillColor="#26022C22" />
+
+    <!-- Pure white geometric shield -->
+    <path
+        android:pathData="M54,26.5 C64,26.5 74.5,31.2 77.6,33.6 C78.5,34.3 79,35.3 79,36.5 C79,46.5 78.2,52.8 75.8,59.0 C72.5,67.6 63.5,75.8 55.4,80.4 C54.5,80.9 53.5,80.9 52.6,80.4 C44.5,75.8 35.5,67.6 32.2,59.0 C29.8,52.8 29,46.5 29,36.5 C29,35.3 29.5,34.3 30.4,33.6 C33.5,31.2 44,26.5 54,26.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="54"
+                android:startY="26.5"
+                android:endX="54"
+                android:endY="81"
+                android:type="linear">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFECFDF5" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Smart-home roof chevron -->
+    <path
+        android:pathData="M40.5,49.5 L54,38.2 L67.5,49.5"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#FF059669" />
+
+    <!-- Smart-home walls -->
+    <path
+        android:pathData="M44.5,48.5 L44.5,61.2 Q44.5,63.2 46.5,63.2 L61.5,63.2 Q63.5,63.2 63.5,61.2 L63.5,48.5"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#FF0284C7" />
+
+    <!-- Wireless sensor arcs -->
+    <path
+        android:pathData="M49.5,54.8 A6.2,6.2 0 0,1 58.5,54.8"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF059669" />
+    <path
+        android:pathData="M46.6,51.8 A10.2,10.2 0 0,1 61.4,51.8"
+        android:strokeWidth="2.1"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF0284C7" />
+
+    <!-- Center sensor node dot -->
+    <path
+        android:pathData="M54,56.8 A2.1,2.1 0 1,0 54,61.0 A2.1,2.1 0 1,0 54,56.8 Z"
+        android:fillColor="#FF059669" />
+</vector>

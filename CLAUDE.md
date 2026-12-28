@@ -4,85 +4,62 @@ This file provides guidance to Claude Code (and compatible AI coding assistants)
 
 ## Project Summary
 
-**Wanaka Security** is a home automation and security backend written in **Haskell** (living in `wanaka_security/`).
-
-- **Target Stack:** **Haskell IHP** + **PostgreSQL** + **Mosquitto MQTT** (`net-mqtt`).
-- **Deployment Target:** **Raspberry Pi (ARM64, Pi 4/5)** acting as a local home hub communicating with **ESP32-C6** sensors via Mosquitto MQTT.
-- **Migration Context:** Originally a Stack-based **Scotty + SQLite3** service (archived under `legacy_scotty/`). Because IHP exclusively supports PostgreSQL (its schema compiler, `ModelContext`, migrations, and `AutoRefresh` are PostgreSQL-bound), the backend has been migrated to **IHP + PostgreSQL** while preserving the REST API contract (`/api/wanaka/*`) and Mosquitto MQTT integration, and adding an RBAC Web UI.
+**Wanaka Security** is a split-architecture home automation and security system:
+- **Headless Backend (`wanaka_security/`):** Written in **Rust** (`axum` + `tokio` + `sqlx`/SQLite + `rumqttc`), deployed on a **Raspberry Pi Zero 2 W** (64-bit ARM64, 512 MB RAM) alongside **Mosquitto MQTT**.
+- **Edge Sensors (`wanaka_sensor/`):** **ESP32-C6** firmware (C / ESP-IDF) bridging local GPIO, Zigbee 3.0, or OpenThread sensors over Mosquitto MQTT.
+- **Native UIs (No Web UI):** Separate native **Apple** (Universal SwiftUI: iOS, iPadOS, macOS) and **Android** (Jetpack Compose Material 3: phone/tablet) client apps connecting to the backend via a user-configured Server URL over HTTP JSON + WebSocket/SSE.
+- **Archived Backends:** `legacy_ihp/` (previous Haskell IHP + PostgreSQL + Web UI) and `legacy_scotty/` (original Scotty + SQLite3 prototype).
 
 ## Repository Layout
 
-- `wanaka_security/` — Main Haskell IHP project:
-  - `flake.nix` — Nix Flake + `devenv` + `ihp` package & Haskell dependency declarations.
-  - `start` — Local launcher script (initializes/migrates `wanaka_security_ihp` in local PostgreSQL, builds `path:.#unoptimized-prod-server`, and runs `RunProdServer`).
-  - `Application/Schema.sql` — **Single source of truth** for the PostgreSQL schema (enums, tables, UUID PKs, foreign keys). IHP generates `build/Generated/Types.hs` from this file.
-  - `Application/Migration/` — Timestamped PostgreSQL migrations (`$(date +%s)-<description>.sql`).
-  - `Application/Mqtt/Subscriber.hs` — Background Mosquitto MQTT subscriber (`net-mqtt`), 3-hour multi-sensor Auto Configuration (`discover`/`register`), 10-minute Arm/Disarm command & sensor ACK state machine (`arm`/`disarm`/`ack`), `alert`/`warn`/`fail` sensor event persistence (`sensor_events`), and Siren `fire`/`silence` publishing on `info`.
-  - `Application/Security/` — JWT creation/verification (`Auth.hs`), cookie session & RBAC guards (`Session.hs`), initial admin seeding (`Bootstrap.hs`), and STAY/AWAY/CUSTOM arming logic (`Arming.hs`).
-  - `Config/Config.hs` — IHP `ConfigBuilder` (port, environment, custom WAI middleware, logging).
-  - `Web/Types.hs` — Controller & Action ADTs for all Web UI and REST API endpoints.
-  - `Web/Routes.hs` — Explicit routes mapping Web UI (`/`, `/login`, `/zones`, `/users`, `/arm/*`, `/disarm`, `/dashboard/live`, `/events/*`) and `/api/wanaka/*` endpoints to controller actions.
-  - `Web/FrontController.hs` — Mounts controllers and configures `initContext`.
-  - `Web/Controller/` — Web UI controllers (`Sessions`, `Dashboard`, `Devices`, `Users`) and REST API controllers (`Accounts`, `Profiles`, `Activities`, `Messages`, `Zones`, `Sensors`, `Relations`).
-  - `Web/View/` & `static/` — HSX views (`Dashboard`, `Devices`, `Sessions`, `Users`, `Components`, `Layout`), `static/app.css`, and `static/app.js` (including 2-second `/arm/status` polling).
-  - `Main.hs` — Application entrypoint seeding the initial Admin user, starting the IHP server, and supervising the background MQTT subscriber thread.
-- `wanaka_sensor/` — ESP32-C6 edge sensor firmware built with **C / ESP-IDF** (`CMakeLists.txt`, `sdkconfig.defaults`, `main/main.c`, `main/status_led.c`, `main/idf_component.yml`).
-- `wanaka_sensor_swift/` — ESP32-C6 edge sensor firmware experiment built with **Embedded Swift + ESP-IDF** (`CMakeLists.txt`, `sdkconfig.defaults`, `main/Main.swift`, `main/StatusLed.swift`, `main/BridgingHeader.h`, `main/BridgingHelpers.c`, `main/idf_component.yml`).
-- `wanaka_sensor_rust/` — ESP32-C6 edge sensor firmware experiment built with pure bare-metal **Rust (`no_std` / `esp-hal`)** (`Cargo.toml`, `.cargo/config.toml`, `build.rs`, `src/main.rs`, `src/status_led.rs`).
-- `legacy_scotty/` — Archived pre-migration Scotty + SQLite3 implementation (kept outside `wanaka_security/` so IHP's Nix builder does not scan it).
-- `README.md`, `wanaka_security/README.md` — Project, Web UI, MQTT protocol, and API documentation.
-- `AGENTS.md` — Universal agent rules, invariants, and verification commands.
+- `wanaka_security/` — Headless Rust + SQLite backend:
+  - `Cargo.toml` — Dependencies (`axum`, `tokio`, `sqlx` SQLite, `rumqttc`, `argon2`, `jsonwebtoken`) and size-optimized release profile (`opt-level = "z"`, LTO, stripped).
+  - `migrations/0001_initial.sql` — **Single source of truth** for the SQLite schema (embedded into the binary via `sqlx::migrate!()`).
+  - `src/config.rs` — Environment variables (`BIND_ADDR`, `PORT`, `DATABASE_URL`, `MQTT_BROKER_URI`, `WANAKA_JWT_SECRET`, `WANAKA_ADMIN_USER`, `WANAKA_ADMIN_PASSWORD`, `WANAKA_ARM_TIMEOUT_SECONDS`, `WANAKA_DISCOVERY_WINDOW_SECONDS`, `WANAKA_MQTT_ENABLED`).
+  - `src/db.rs` — SQLite WAL pool (`foreign_keys = ON`, `synchronous = NORMAL`, `busy_timeout = 5s`, `cache_size = -4000`), automatic migrations, initial Admin bootstrap, and row mappers.
+  - `src/auth.rs` — Argon2id password hashing (19 MiB OWASP minimum tuned for Pi Zero 2 W), HS256 JWT sign/verify, HTTP Basic & JSON login helpers, and Axum RBAC extractors (`AuthTenant`, `OperatorTenant`, `AdminTenant`).
+  - `src/arming.rs` — `ArmedSnapshot`, STAY/AWAY preset previews, CUSTOM resolution, transactional arm/disarm persistence, and sensor event acknowledgment/clearing.
+  - `src/mqtt.rs` — Supervised `rumqttc` subscriber/publisher with exponential backoff, 3-hour multi-sensor Auto Configuration (`discover`/`register`), 10-minute Arm/Disarm confirmation state machine & timeout watchdog (`arm`/`disarm`/`ack`), `alert`/`warn`/`fail` sensor event persistence, and Siren `fire`/`silence` publishing on `info`.
+  - `src/api/` — REST & real-time modules (`accounts`, `profiles`, `dashboard`, `realtime` SSE + WebSocket, `zones`, `sensors`, `relations`, `activities`, `messages`, `users`).
+  - `tests/integration.rs` — End-to-end tests using in-memory SQLite + `MqttPublisher::mock()`.
+- `deploy/raspberrypi/` — Raspberry Pi Zero 2 W deployment kit (`install.sh`, `update.sh`, `fetch-prebuilt.sh`, `deploy-from-mac.sh`, `wanaka-security.service`, `mosquitto-wanaka.conf`, `wanaka.env.example`).
+- `wanaka_security_apple/` — Universal SwiftUI app (`iOS 17+`, `iPadOS`, `macOS 14+`) generated from `project.yml` via `xcodegen`, backed by the `Packages/WanakaSecurityKit` Swift 6 package (models, `APIClient`, reconnecting WebSocket `RealtimeClient`, `KeychainSessionStore`).
+- `wanaka_security_android/` — Native Android app (Jetpack Compose Material 3, API 26–35, adaptive Phone `NavigationBar` + Tablet `NavigationRail`) with pure Kotlin `:core` module (`Models`, OkHttp `ApiClient`, reconnecting WebSocket `RealtimeClient`).
+- `wanaka_sensor/` — Production ESP32-C6 sensor firmware (C / ESP-IDF v5.3+ / v6.1.1).
+- `legacy_ihp/` & `legacy_scotty/` — Archived Haskell backends (do not modify unless explicitly requested).
 
-## Build & Development Commands
+## Build & Verification Commands
 
-All Haskell/IHP commands run inside the Nix flake environment from `wanaka_security/`:
+### Rust Backend (`wanaka_security/`)
 
 ```bash
 cd wanaka_security
-
-# Enter IHP/Nix dev shell
-nix develop --impure
-
-# Start PostgreSQL + IHP dev server
-nix develop --impure --command devenv up
-
-# Regenerate IHP Haskell types after editing Application/Schema.sql
-nix develop --impure --command build-generated-code
-
-# Run full project check (build + integration tests with temporary PostgreSQL)
-nix flake check --impure
-
-# Search Hackage/IHP signatures locally via Hoogle
-nix develop --impure --command hoogle search "Text -> ByteString"
+cargo clippy --all-targets -- -D warnings
+cargo test
+cargo build --release
 ```
 
-> **Note:** On macOS with Determinate Nix, `nix` is located at `/nix/var/nix/profiles/default/bin/nix`. Always update `Application/Schema.sql` (and add SQL migrations under `Application/Migration/$(date +%s)-<description>.sql` using a raw Unix timestamp — never hand-pick or round revision numbers) rather than editing `build/Generated/Types.hs` directly.
+### ESP32-C6 Firmware (`wanaka_sensor/`)
 
-### SQL Queries
-- Prefer IHP's `QueryBuilder` (`query @Sensor |> fetch`) or `sqlQueryTyped [typedSql| ... |]` / `sqlExecTyped [typedSql| ... |]` over raw untyped `sqlQuery`, so PostgreSQL types are verified at compile time.
+```bash
+source ~/.espressif/tools/activate_idf_v6.1.1.sh
+cd wanaka_sensor
+idf.py build
+```
 
 ## Architecture & Coding Guidelines
 
-### 1. IHP Conventions
-- **Schema first:** Define enums (`CREATE TYPE ... AS ENUM`), tables, UUID primary keys (`id UUID DEFAULT uuid_generate_v4() PRIMARY KEY NOT NULL`), and foreign keys in `Application/Schema.sql`.
-- **Never edit `build/Generated/`:** Generated types are overwritten by `build-generated-code`.
-- **JSON API compatibility:** Keep `/api/wanaka/*` request/response JSON field names compatible with existing clients (see `wanaka_security/README.md` and `requests/*.http`), including:
-  - `ActivityContent`: `"ARMED"`, `"STAY"`, `"AWAY"`, `"CUSTOM"`, `"DISARMED"`
-  - `MessageType`: `"INFO"`, `"ERROR"`, `"WARN"`, `"ALERT"`
-  - `SensorType`: `"DOOR"`, `"WINDOW"`, `"MOTION"`, `"SMOKE"`, `"SIREN"`
-  - `SensorStatus`: `"ACTIVE"`, `"INACTIVE"`, `"TRIGGERED"`, `"MALFUNCTIONING"`
-  - `ZoneState`: `"ENABLED"`, `"DISABLED"`
-  - `TokenResponse`: `"accesstoken"`, `"tokentype"`, `"refreshtoken"`
-- **No partial functions on user input:** Never use `read` on UUIDs or query/path parameters; use IHP typed `Id` parsing or `Data.UUID.fromText` and return `400 Bad Request` on invalid input.
-
-### 2. Security Rules
-- **No hardcoded secrets:** Read the JWT signing key from `WANAKA_JWT_SECRET` (fallback only in `Development` mode, never in `Production`). Initial admin credentials can be overridden with `WANAKA_ADMIN_USER` / `WANAKA_ADMIN_PASSWORD`.
-- **Hash passwords:** Never store or compare plaintext passwords in `tenants`. Use salted password hashing (IHP's `hashPassword` / `verifyPassword`).
-- **Protect API & Web UI routes:** Only `/api/wanaka/accounts/login`, `/api/wanaka/accounts/tenant`, `/login`, and static assets bypass auth. Validate `Authorization: Bearer <token>` for `/api/wanaka/*` and cookie sessions + RBAC (`RoleAdmin`, `RoleOperator`, `RoleViewer`; note `tenants.role` generates Haskell field `role_`) for Web UI routes.
-
-### 3. MQTT & Raspberry Pi Resilience
-- Read the Mosquitto broker URI from `MQTT_BROKER_URI` (default `mqtt://localhost:1883`) and arm/disarm ACK timeout from `WANAKA_ARM_TIMEOUT_SECONDS` (default `600`, 10 minutes).
-- The `info` topic carries 3-hour multi-sensor Auto Configuration (`discover` -> `register` echoing `requestId`), Arm/Disarm commands & sensor ACKs (`arm`/`disarm` -> `ack` echoing `requestId`), and Siren `fire`/`silence` commands. Incoming `alert`, `warn`, and `fail` JSON payloads (`{"id":"<sensor-uuid>","message":"..."}`) create persisted `sensor_events` shown live on the Dashboard (red for armed `alert` + `fail`, yellow for disarmed/unmonitored `alert` + `warn`).
-- The MQTT subscriber runs in a supervised background thread (with reconnect/backoff on broker failure) so a temporary Mosquitto restart on the Raspberry Pi never crashes the IHP HTTP server.
-- Handle `SIGINT` / `SIGTERM` cleanly so background threads and DB pools shut down gracefully.
-- Keep memory and CPU overhead reasonable for Raspberry Pi 4/5 (`aarch64-linux`). Do not add heavy frontend asset toolchains unless explicitly requested.
+1. **Schema & Migrations:** Always keep `wanaka_security/migrations/` append-only once released; SQLite runs with `WAL` mode and `PRAGMA foreign_keys = ON`. Store UUIDs as canonical lowercase RFC 4122 `TEXT` and timestamps as UTC RFC 3339 `TEXT`.
+2. **API Compatibility & RBAC:**
+   - Preserve `/api/wanaka/*` JSON field names (`accesstoken`, `tokentype`, `refreshtoken`, `activityContent`, `messageType`: `"ERROR"` for `FAIL`, `sensorId`, etc.).
+   - Enforce RBAC (`VIEWER` read-only, `OPERATOR` arm/disarm/zones/sensors/events, `ADMIN` user management) and check `status == "enabled"` on every authenticated request.
+   - Return clean `400 Bad Request` on malformed UUIDs or JSON payloads.
+3. **Security Rules:**
+   - Never hardcode production secrets or commit `.db` files or `wanaka_sensor/sdkconfig`.
+   - Load `WANAKA_JWT_SECRET`, `MQTT_BROKER_URI`, `WANAKA_ADMIN_USER`, and `WANAKA_ADMIN_PASSWORD` from environment variables.
+   - Hash passwords using Argon2id inside `spawn_blocking` (never store plaintext passwords).
+4. **Pi Zero 2 W & MQTT Resilience:**
+   - Keep memory usage minimal (19 MiB Argon2id, max 4 SQLite connections, `-4000` cache size, `MemoryMax=128M` systemd cap).
+   - The `rumqttc` worker must reconnect with exponential backoff (1s → 30s) so a Mosquitto restart never terminates the API server.
+   - Handle `SIGINT` / `SIGTERM` gracefully.
+5. **Cross-Platform UI Design:** Follow `.agents/skills/ui-designer/SKILL.md` for Wanaka visual tokens, sheet chrome, typography, and testing conventions when building the Apple (SwiftUI) and Android (Jetpack Compose Material 3) apps.

@@ -1,43 +1,38 @@
 # Wanaka Security
 
-Home automation and security backend built in **Haskell**, designed to run on a **Raspberry Pi** and communicate with **ESP32-C6** edge sensors over **Mosquitto MQTT**.
+Home automation and security system with a lightweight headless **Rust + SQLite** backend running on a **Raspberry Pi Zero 2 W**, communicating with **ESP32-C6** edge sensors over **Mosquitto MQTT**, and controlled by native **Apple (iOS/iPadOS/macOS)** and **Android** apps over HTTP JSON + WebSocket/SSE.
 
 ## Architecture Overview
 
-```
-┌──────────────────────┐       MQTT (TCP/1883)       ┌────────────────────────┐
-│   ESP32-C6 Sensors   │ ──────────────────────────► │   Mosquitto Broker     │
-│ (Door, Window, PIR,  │ ◄────────────────────────── │ (Raspberry Pi / LAN)   │
-│  Smoke, Siren, etc.) │   topics: alert/warn/info/  └───────────┬────────────┘
-└──────────────────────┘           fail                          │
-                                                                 │ net-mqtt subscriber
-                                                                 ▼
-┌──────────────────────┐     HTTP / JSON (JWT)       ┌────────────────────────┐
-│  Clients (Web / App) │ ◄─────────────────────────► │   wanaka_security      │
-│  & IHP Admin / UI    │                             │   (Haskell IHP)        │
-└──────────────────────┘                             └───────────┬────────────┘
-                                                                 │
-                                                                 ▼
-                                                     ┌────────────────────────┐
-                                                     │     PostgreSQL         │
-                                                     │ (Zones, Sensors, Auth, │
-                                                     │  Activities, Messages) │
-                                                     └────────────────────────┘
+```text
+┌──────────────────────────┐     MQTT (TCP/1883)     ┌──────────────────────────┐
+│     ESP32-C6 Sensors     │ ──────────────────────► │     Mosquitto Broker     │
+│ (Door, Window, PIR,      │ ◄────────────────────── │ (Raspberry Pi Zero 2 W)  │
+│  Smoke, Siren, Zigbee,   │   alert/warn/fail/info  └────────────┬─────────────┘
+│  OpenThread)             │                                      │ rumqttc
+└──────────────────────────┘                                      ▼
+                                                     ┌──────────────────────────┐
+┌──────────────────────────┐  HTTP JSON + WS / SSE   │     wanaka_security      │
+│  Native Client Apps      │ ◄─────────────────────► │     (Rust / Axum)        │
+│  • Apple (SwiftUI)       │   JWT (HS256) + RBAC    └────────────┬─────────────┘
+│  • Android (Compose M3)  │                                      │ sqlx (WAL)
+└──────────────────────────┘                                      ▼
+                                                     ┌──────────────────────────┐
+                                                     │   SQLite (Embedded)      │
+                                                     │  wanaka.db (WAL mode)    │
+                                                     └──────────────────────────┘
 ```
 
 ### Tech Stack
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| **Web / API Framework** | **Haskell IHP** (migrated from Scotty) | Type-safe routing, controllers, JSON API, RBAC Web UI (Dashboard, Zones & Sensors, Users), and live arm/disarm polling |
-| **Database** | **PostgreSQL** (migrated from SQLite3) | Strongly typed schema (`Application/Schema.sql`), UUID primary keys, enums, foreign keys, migrations |
-| **IoT Messaging** | **Mosquitto MQTT** (`net-mqtt`) | Lightweight pub/sub with ESP32-C6 sensors (`alert`/`warn`/`fail` live Dashboard notices, Siren `fire`/`silence`, 3-hour Auto Configuration, and 10-minute Arm/Disarm ACK confirmation) |
-| **Auth** | **JWT (HS256)** + **Cookie Sessions (RBAC)** | Bearer token auth for `/api/wanaka/*` and role-based (`ADMIN`, `OPERATOR`, `VIEWER`) session auth for the Web UI |
-| **Build / Dev Environment** | **Nix Flakes + `devenv`** | Reproducible GHC, IHP, and PostgreSQL environment |
-| **Target Deployment** | **Raspberry Pi 4 / 5 (64-bit ARM64)** | Local on-premise hub running IHP binary, PostgreSQL, and Mosquitto |
-
-> **Why PostgreSQL instead of SQLite3?**
-> Haskell IHP is built exclusively around PostgreSQL (schema code generation, `ModelContext`, migrations, and `AutoRefresh`/`LISTEN`/`NOTIFY`). While the legacy Scotty prototype used SQLite3 (`wanaka.db`), migrating to IHP transitions persistence to PostgreSQL while keeping Mosquitto MQTT as the ESP32-C6 transport layer.
+| **Backend API & Live Stream** | **Rust (`axum` + `tokio`)** | Headless JWT + RBAC JSON API (`/api/wanaka/*`) + real-time **SSE** (`/api/wanaka/events/stream`) and **WebSocket** (`/api/wanaka/ws`) push |
+| **Database** | **SQLite** (`sqlx`, bundled, WAL mode) | Embedded zero-daemon persistence (`migrations/0001_initial.sql`), UUID primary keys, enforced foreign keys, low RAM & SD-card friendly |
+| **IoT Messaging** | **Mosquitto MQTT** (`rumqttc`) | Lightweight pub/sub with ESP32-C6 sensors (`alert`/`warn`/`fail` events, Siren `fire`/`silence`, 3-hour Auto Configuration, 10-minute Arm/Disarm ACK confirmation) |
+| **Authentication** | **Argon2id** + **JWT (HS256)** | Salted password hashing (19 MiB tuned for Pi Zero 2 W) + Bearer JWT + RBAC (`ADMIN`, `OPERATOR`, `VIEWER`) |
+| **Target Backend Hardware** | **Raspberry Pi Zero 2 W** (64-bit ARM64, 512 MB RAM) | Single ~6 MB Rust binary + Mosquitto (~30 MB RAM total) |
+| **Native UI Clients** *(Phase 2)* | **Apple SwiftUI** (iOS/iPadOS/macOS) & **Android Jetpack Compose (M3)** | Separate client apps connecting via user-configured Server URL (LAN, Tailscale, or reverse proxy) |
 
 ## Repository Structure
 
@@ -46,28 +41,27 @@ Home automation and security backend built in **Haskell**, designed to run on a 
 ├── README.md               # Repository overview (this file)
 ├── CLAUDE.md               # Claude Code / AI assistant project guidelines
 ├── AGENTS.md               # Universal agent workflow, conventions & architecture rules
-├── deploy/raspberrypi/     # Raspberry Pi OS 64-bit installer, systemd unit, Mosquitto config & updater
-├── legacy_scotty/          # Archived pre-migration Scotty + SQLite3 reference
-├── wanaka_sensor/          # ESP32-C6 sensor firmware (C / ESP-IDF)
-├── wanaka_sensor_swift/    # ESP32-C6 sensor firmware experiment (Embedded Swift / ESP-IDF)
-├── wanaka_sensor_rust/     # ESP32-C6 sensor firmware experiment (Rust / esp-hal no_std)
-└── wanaka_security/        # Haskell IHP security & automation backend
-    ├── README.md           # Detailed backend setup, API reference, MQTT & Pi deployment
-    ├── flake.nix           # Nix / IHP / devenv build & dev shell definition
-    ├── Application/        # IHP Schema.sql, helpers, MQTT worker, domain services
-    ├── Config/             # IHP FrameworkConfig, env vars, custom WAI middleware
-    └── Web/                # Controllers, routes, types, views (JSON API + Web UI)
+├── deploy/raspberrypi/     # Raspberry Pi Zero 2 W installer, systemd unit, Mosquitto config & updater
+├── wanaka_security/        # Headless Rust + SQLite + Mosquitto MQTT backend
+│   ├── Cargo.toml
+│   ├── migrations/         # Embedded SQLite migrations (single source of truth)
+│   ├── src/                # Axum REST/WS/SSE API, Argon2/JWT RBAC, arming engine, rumqttc MQTT worker
+│   └── tests/              # End-to-end integration tests (in-memory SQLite + mock MQTT)
+├── wanaka_security_apple/  # Universal SwiftUI Apple app (iOS 17+, iPadOS, macOS 14+) + WanakaSecurityKit
+├── wanaka_security_android/# Native Android app (Jetpack Compose Material 3, phone & tablet) + :core
+├── wanaka_sensor/          # Production ESP32-C6 sensor firmware (C / ESP-IDF + Zigbee/Thread/Wi-Fi)
+├── wanaka_sensor_swift/    # ESP32-C6 firmware experiment (Embedded Swift / ESP-IDF)
+├── wanaka_sensor_rust/     # ESP32-C6 firmware experiment (Rust / esp-hal no_std)
+├── legacy_ihp/             # Archived Haskell IHP + PostgreSQL + Web UI implementation
+└── legacy_scotty/          # Archived original Haskell Scotty + SQLite3 prototype
 ```
 
-## Quick Start
-
-Prerequisites: [Determinate Nix](https://determinate.systems/) (or Nix with flakes enabled), PostgreSQL (`:5432`), and a local Mosquitto broker (`:1883`).
+## Quick Start (Backend)
 
 ```bash
 cd wanaka_security
-./start
+cargo test          # Run integration tests (in-memory SQLite + mock MQTT)
+cargo run           # Start local server on http://0.0.0.0:8000 (SQLite at ./data/wanaka.db)
 ```
 
-`./start` automatically initializes the `wanaka_security_ihp` database in local PostgreSQL (if `DATABASE_URL` is unset), builds the IHP server via Nix, connects to `mqtt://localhost:1883`, and serves on `http://localhost:8000` (override with `PORT=3000`, `DATABASE_URL`, `MQTT_BROKER_URI`, or `USE_DEVENV=1` if using `devenv up`).
-
-See [wanaka_security/README.md](wanaka_security/README.md) for the full API specification, MQTT topic contract, and environment variables, and [deploy/raspberrypi/README.md](deploy/raspberrypi/README.md) for step-by-step Raspberry Pi 4/5 deployment instructions.
+See [wanaka_security/README.md](wanaka_security/README.md) for the full REST API, WebSocket/SSE stream, and MQTT protocol documentation, and [deploy/raspberrypi/README.md](deploy/raspberrypi/README.md) for Raspberry Pi Zero 2 W deployment instructions.
